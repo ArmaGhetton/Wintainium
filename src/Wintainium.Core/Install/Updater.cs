@@ -160,7 +160,14 @@ public sealed class Updater
     {
         ArgumentNullException.ThrowIfNull(row);
         ILog log = ctx.Log;
-        ReleaseAsset? asset = AssetPicker.Select(row, ctx.Prompts);
+        ReleaseAsset? asset = AssetPicker.Select(row, ctx.Prompts, out bool cancelled);
+        if (cancelled)
+        {
+            // X-18: cancelling "Which file?" stops here; the release page is only for "nothing matched"
+            log.Write("  Cancelled.");
+            return null;
+        }
+
         if (asset is null)
         {
             log.Write("  No matching download on that release. Opening the release page instead.", LogColor.Yellow);

@@ -162,6 +162,16 @@ public sealed class DownloadTests : IDisposable
         Assert.Null(AssetPicker.Select(row, rig.Prompts));
     }
 
+    [Fact(DisplayName = "cancelling Which file? stops without opening the release page")]
+    public async Task Cancelling_the_file_choice_does_not_open_the_page()
+    {
+        rig.Prompts.Choices.Enqueue(null);
+        Assert.Null(await Updater.GetAssetFileAsync(Row("""{ "name": "Tool" }""", Zip, new("Tool-v1.2-arm64.zip", Base + "b"))));
+        Assert.Empty(rig.Shell.Opened);
+        Assert.DoesNotContain("No matching download", rig.Log.AllText, StringComparison.Ordinal);
+        Assert.Contains("Cancelled.", rig.Log.AllText, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task No_matching_download_opens_the_release_page()
     {

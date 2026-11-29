@@ -16,6 +16,7 @@ Wintainium is now a C# program on .NET 10 instead of PowerShell scripts. It look
 - Typed (Y/n) questions in Add app answer Yes on Enter, as their text says.
 - Cancel on an Add app question stops Add app instead of answering with the default (Cancel on "Install folder" used to install into the default folder). If it had already installed files, they are removed again; files that were already in the folder are kept.
 - The hint line above the app list now also mentions "Del to remove".
+- Cancel at "Which file?" (when a release has several downloads) now just stops, instead of opening the release page as if nothing had matched.
 - The setup wizard describes Wintainium as an unsigned program instead of a PowerShell script.
 - The README describes the exe: the release files and how to check them, portable use, running from source and the options.
 

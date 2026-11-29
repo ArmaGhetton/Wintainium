@@ -7,8 +7,15 @@ namespace Wintainium.Core.Install;
 /// <summary>Which file of a release to download (Select-Asset).</summary>
 public static class AssetPicker
 {
-    public static ReleaseAsset? Select(AppRow row, IUserPrompts prompts)
+    public static ReleaseAsset? Select(AppRow row, IUserPrompts prompts) => Select(row, prompts, out _);
+
+    /// <summary>
+    /// Like <see cref="Select(AppRow, IUserPrompts)"/>; <paramref name="cancelled"/> is true when the
+    /// person cancelled the "Which file?" question, as opposed to no file matching.
+    /// </summary>
+    public static ReleaseAsset? Select(AppRow row, IUserPrompts prompts, out bool cancelled)
     {
+        cancelled = false;
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(prompts);
 
@@ -40,7 +47,13 @@ public static class AssetPicker
         }
 
         int? pick = prompts.Choose("Which file?", [.. assets.Select(a => a.Name)], "number (Enter to cancel)");
-        return pick is int i && i >= 0 && i < assets.Count ? assets[i] : null;
+        if (pick is int i && i >= 0 && i < assets.Count)
+        {
+            return assets[i];
+        }
+
+        cancelled = true;
+        return null;
     }
 
     private static bool Matches(string name, string pattern)
