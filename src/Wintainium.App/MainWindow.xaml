@@ -68,7 +68,7 @@
       <CheckBox x:Name="OnlyUpdates" DockPanel.Dock="Left" Content="Only show updates" Foreground="#CDD6F4"
                 VerticalAlignment="Center" Margin="16,0,0,0" Checked="Filter_Changed" Unchecked="Filter_Changed"/>
       <TextBlock DockPanel.Dock="Right" Foreground="#6C7086" VerticalAlignment="Center"
-                 Text="Double-click to update  -  right-click for more  -  F5 to refresh"/>
+                 Text="Double-click to update  -  right-click for more  -  Del to remove  -  F5 to refresh"/>
     </DockPanel>
 
     <DataGrid x:Name="Grid" Grid.Row="3" Margin="20,0,20,10" AutoGenerateColumns="False" IsReadOnly="True"
