@@ -132,7 +132,7 @@ How to use it:
 - [ ] **M-03** Toolbar in this order with these icons: Update selected (primary), Update all, What's new, Launch, Release page, Open folder, Add app, Refresh, Re-check all (tooltip), Scan (tooltip), Setup (tooltip). Source: `$mainXaml`. Proof:
 - [ ] **M-04** Search box with "Search apps..." hint; filters by name, case-insensitive. Source: `Test-RowVisible`, `Update-Filter`. Proof: filter: `SessionTests.Search_and_only_updates_filter_rows`; hint: PC check pending
 - [x] **M-05** "Only show updates" hides rows that are up to date. Source: `Test-RowVisible`. Proof: `SessionTests.Search_and_only_updates_filter_rows`, `Only_updates_keeps_rows_that_need_attention`
-- [ ] **M-06** Hint text "Double-click to update - right-click for more - F5 to refresh". Source: `$mainXaml`. Proof:
+- [x] **M-06** Hint text "Double-click to update - right-click for more - F5 to refresh" (v0.4.0 adds "Del to remove", see X-17). Source: `$mainXaml`. Proof: `SessionTests.Hint_text_names_the_keys`
 - [ ] **M-07** Grid: columns App, Status, Installed, Latest (ellipsis + tooltip), Released, Update via; single row selection; read-only; alternating row colours; selection kept across refreshes. Source: `$mainXaml`, `Update-Grid`. Proof:
 - [ ] **M-08** Status pills: UPDATE amber, up to date green, lookup failed / rate limited / token rejected / exe not found red, site busy orange, others grey. Source: `$mainXaml`. Proof:
 - [ ] **M-09** Gold self row: gold, semi-bold, glow, tooltip; on unless `goldSelf` is false. Source: `$mainXaml`, `Get-AppRows`. Proof:
@@ -279,6 +279,7 @@ CHANGELOG line. Numbers refer to SECURITY-REVIEW.md.
 - [ ] **X-14** Closing any yes/no dialog with X or Alt+F4 = No (already true in v0.3.0's window; now true everywhere). (correctness 7) Proof: `PromptDialog` starts at No and only Yes sets Yes; uninstall boxes treat close as Cancel/No; PC check pending
 - [ ] **X-15** Wizard welcome text describes the exe instead of "an unsigned PowerShell script ... Wintainium.ps1". Proof: `src/Wintainium.App/Ui/SetupWizard.xaml` (step 1); PC check pending
 - [x] **X-16** Cancel on any Add app question stops Add app (v0.3.0 took it as Enter, so Cancel on "Install folder" installed into the default folder). Files it already unpacked or copied, folders left empty and the download are removed again; files that were already in the folder stay. The same clean-up runs when an install-now add fails. (user decision) Proof: `AddAppTests.Cancel_on_the_link_stops`, `Cancel_on_the_install_folder_installs_nothing`, `Cancel_after_installing_removes_what_it_installed_but_not_files_that_were_there`
+- [x] **X-17** The hint line above the list also says "Del to remove" (the Delete key already removed the selected app after asking; owner asked for it to be listed). Proof: `SessionTests.Hint_text_names_the_keys`
 
 ## Dropped on purpose
 
