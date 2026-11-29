@@ -109,7 +109,9 @@ jobs:
           $start = [array]::FindIndex($lines, [Predicate[string]] { param($l) $l -like "## v$ver*" })
           if ($start -lt 0) { throw "CHANGELOG.md has no section for v$ver." }
           $notes = foreach ($l in $lines[($start + 1)..($lines.Count - 1)]) { if ($l -like '## *') { break }; $l }
-          ($notes -join "`n").Trim() | Set-Content dist/notes.md -Encoding utf8
+          # Fixed opening in description; release notes only, not CHANGELOG.md.
+          $opening = '> **Built with Claude.** Wintainium was written with Claude. It downloads and runs programs, so please review the code and use it at your own discretion.'
+          ($opening + "`n`n" + ($notes -join "`n").Trim()) | Set-Content dist/notes.md -Encoding utf8
 
       - name: Create the draft release
         shell: pwsh
