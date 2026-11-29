@@ -326,4 +326,17 @@ public sealed class SessionTests : IDisposable
         Assert.Contains("Wintainium", s.InstallRoot, StringComparison.Ordinal);
         Assert.Contains("Wintainium", s.DownloadDir, StringComparison.Ordinal);
     }
+
+    [Fact(DisplayName = "the hint line names double-click, right-click, Del and F5")]
+    public void Hint_text_names_the_keys()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "Wintainium.sln")))
+        {
+            root = Path.GetDirectoryName(root)!;
+        }
+
+        string xaml = File.ReadAllText(Path.Combine(root, "src", "Wintainium.App", "MainWindow.xaml"));
+        Assert.Contains("Text=\"Double-click to update  -  right-click for more  -  Del to remove  -  F5 to refresh\"", xaml, StringComparison.Ordinal);
+    }
 }
