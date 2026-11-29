@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.4.0
+## v0.4.0 - 2026-11-29
 
 Wintainium is now a C# program on .NET 10 instead of PowerShell scripts. It looks and works the same: the same window, wizard, scan, update methods and data files. The changes below are the only intended differences.
 
