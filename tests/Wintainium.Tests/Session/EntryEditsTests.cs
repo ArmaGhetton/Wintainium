@@ -275,4 +275,76 @@ public sealed class EntryEditsTests : IDisposable
 
         Assert.DoesNotContain("no .zip or .7z", log.AllText, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Switch_to_zip_refuses_a_folder_that_holds_a_broad_folder()
+    {
+        string exe = dir.Write("Users/me/Apps/x/x.exe", "x");
+        Directory.CreateDirectory(dir.File("Users/me/AppData"));
+        (AppSession s, AppRow row) = Open($$"""{ "name": "x", "exe": "{{Esc(exe)}}", "source": "github", "repo": "o/x", "update": ["download"] }""");
+        string[] broad = [dir.File("Users/me"), dir.File("Users/me/AppData")];
+        var prompts = new FakePrompts();
+        using (s)
+        {
+            Assert.Contains("holds much more than one app", EntryEdits.CheckZipFolder(dir.File("Users"), row, broad), StringComparison.Ordinal);
+            Assert.Contains("holds much more than one app", EntryEdits.CheckZipFolder(dir.File("Users/me"), row, broad), StringComparison.Ordinal);
+            Assert.Null(EntryEdits.CheckZipFolder(dir.File("Users/me/Apps/x"), row, broad));
+            Assert.False(EntryEdits.SwitchToZip(s, row, dir.File("Users"), prompts, broad));
+            Assert.Empty(prompts.Asked);
+        }
+
+        Assert.Equal(["download"], Saved()["update"]!.AsArray().Select(n => n!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void Broad_folders_include_the_folder_above_the_profile()
+    {
+        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Assume(profile.Length > 0);
+        Assert.Contains(Path.GetDirectoryName(profile.TrimEnd(Path.DirectorySeparatorChar)), EntryEdits.BroadFolders());
+    }
+
+    [Fact]
+    public void Change_exe_says_launch_still_starts_the_old_program()
+    {
+        string old = dir.Write("Old/app.exe", "x");
+        string launcher = dir.Write("Old/start.exe", "x");
+        string other = dir.Write("New/app.exe", "x");
+        (AppSession s, AppRow row) = Open($$"""{ "name": "P", "exe": "{{Esc(old)}}", "launch": "{{Esc(launcher)}}", "source": "github", "repo": "o/p" }""");
+        using (s)
+        {
+            Assert.True(EntryEdits.ChangeExe(s, row, other));
+        }
+
+        Assert.Contains(log.Lines, l => l.Color == LogColor.Yellow && l.Text == $"  Launch still starts {launcher} (its \"launch\" in wintainium-apps.json).");
+        Assert.Equal(launcher, Saved()["launch"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Change_exe_keeps_the_variable_form_of_the_path()
+    {
+        string name = "WINTAINIUM_TEST_" + Guid.NewGuid().ToString("N");
+        Environment.SetEnvironmentVariable(name, dir.File("Local"));
+        try
+        {
+            string sep = Path.DirectorySeparatorChar.ToString();
+            string oldExe = $"%{name}%{sep}Old{sep}a.exe";
+            Assert.Equal($"%{name}%{sep}New{sep}a.exe", EntryEdits.KeepVariables(oldExe, dir.File("Local/New/a.exe")));
+            Assert.Equal(dir.File("Other/a.exe"), EntryEdits.KeepVariables(oldExe, dir.File("Other/a.exe")));
+            Assert.Equal(dir.File("Local/a.exe"), EntryEdits.KeepVariables(dir.File("Local/Old/a.exe"), dir.File("Local/a.exe")));
+            Assert.Equal(dir.File("Local/a.exe"), EntryEdits.KeepVariables("%NO_SUCH_WINTAINIUM_VAR%" + sep + "a.exe", dir.File("Local/a.exe")));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, null);
+        }
+    }
+
+    private static void Assume(bool condition)
+    {
+        if (!condition)
+        {
+            throw new InvalidOperationException("test needs a user profile folder");
+        }
+    }
 }

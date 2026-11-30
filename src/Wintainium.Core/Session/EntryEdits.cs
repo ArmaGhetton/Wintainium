@@ -78,9 +78,14 @@ public static class EntryEdits
             return false;
         }
 
-        entry.Exe = full;
+        entry.Exe = KeepVariables(entry.Exe, full);
         session.List.Save();
         log.Write($"  {row.App} now points at {full}.", LogColor.Green);
+        if (entry.Launch.Length > 0)
+        {
+            log.Write($"  Launch still starts {entry.ExpandedLaunch} (its \"launch\" in wintainium-apps.json).", LogColor.Yellow);
+        }
+
         if (entry.InstallDir.Length > 0 && !IsInside(full, entry.ExpandedInstallDir))
         {
             log.Write($"  Zip updates still unpack into {entry.ExpandedInstallDir}. Use \"Switch to zip install...\" to change that.", LogColor.Yellow);
@@ -126,7 +131,10 @@ public static class EntryEdits
         string[] all =
         [
             profile,
+            profile.Length > 0 ? Path.GetDirectoryName(Trimmed(profile)) ?? "" : "",
             profile.Length > 0 ? Path.Combine(profile, "Downloads") : "",
+            profile.Length > 0 ? Path.Combine(profile, "AppData") : "",
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
             Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
@@ -158,7 +166,7 @@ public static class EntryEdits
 
         string full = Trimmed(Path.GetFullPath(f));
         if (string.Equals(full, Trimmed(Path.GetPathRoot(full) ?? ""), StringComparison.OrdinalIgnoreCase)
-            || broad.Any(b => SamePath(full, b)))
+            || broad.Any(b => b.Length > 0 && (SamePath(full, b) || IsInside(b, full))))
         {
             return $"{full} holds much more than one app. Each update backs up and unpacks over the whole folder, so pick the app's own folder.";
         }
@@ -244,6 +252,36 @@ public static class EntryEdits
         string pattern = row.Entry.Asset;
         return row.Assets.Any(a => (pattern.Length == 0 || AssetPicker.Matches(a.Name, pattern))
                                   && (a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>
+    /// The new path, written with the old path's leading %VARIABLE% when the new one sits below the
+    /// same folder (so %LOCALAPPDATA%\... stays portable between users).
+    /// </summary>
+    internal static string KeepVariables(string oldExe, string newFull)
+    {
+        if (!oldExe.StartsWith('%'))
+        {
+            return newFull;
+        }
+
+        int end = oldExe.IndexOf('%', 1);
+        if (end < 2)
+        {
+            return newFull;
+        }
+
+        string variable = oldExe[..(end + 1)];
+        string value = AppEntry.Expand(variable);
+        if (value == variable || value.Length == 0)
+        {
+            return newFull;
+        }
+
+        string prefix = Trimmed(value) + Path.DirectorySeparatorChar;
+        return newFull.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? variable + Path.DirectorySeparatorChar + newFull[prefix.Length..]
+            : newFull;
     }
 
     /// <summary>The list's own entry for the row (rows can outlive a reload of the list).</summary>
