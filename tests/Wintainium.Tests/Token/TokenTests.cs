@@ -215,6 +215,26 @@ public class TokenTests
     }
 
     [Fact]
+    public async Task GITHUB_TOKEN_note_is_shown_once_per_session()
+    {
+        using var dir = new TempDir();
+        string path = dir.File("wintainium-token.xml");
+        TokenFile.Write(path, new StoredToken("ghp_saved", null), new FakeProtector());
+        using HttpClient client = GitHub().Client();
+        var store = new TokenStore(path, new FakeProtector(), () => "ghp_scoped");
+
+        var log = new MemoryLog();
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.Equal("ghp_saved", await store.GetLookupTokenAsync(client, log));
+        }
+
+        int notes = log.AllText.Split("GITHUB_TOKEN environment variable").Length - 1;
+        Assert.Equal(1, notes);
+        Assert.DoesNotContain("ghp_scoped", log.AllText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Expiry_is_cleared_when_no_token_is_used()
     {
         using var dir = new TempDir();
