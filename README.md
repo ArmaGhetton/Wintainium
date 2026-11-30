@@ -117,7 +117,7 @@ Wintainium.exe --uninstall        # remove the installed copy (asks first)
 
 `Wintainium.exe` is a window program, so PowerShell doesn't capture what `--list` prints. To save the table to a file, use `Start-Process Wintainium.exe --list -Wait -NoNewWindow -RedirectStandardOutput list.txt`.
 
-In the window: double-click a row to update it, right-click for more, F5 refreshes and Delete removes the selected app from the list (asking first).
+In the window: double-click a row to update it, right-click for more, F5 refreshes and Delete removes the selected app from the list (asking first). The right-click menu can also point an app at a different exe (**Change exe path...**) or make it update by unpacking the release zip (**Switch to zip install...**) without removing and adding it again.
 
 ## Your app list
 

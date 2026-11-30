@@ -56,7 +56,7 @@ public static class AssetPicker
         return null;
     }
 
-    private static bool Matches(string name, string pattern)
+    internal static bool Matches(string name, string pattern)
     {
         try
         {

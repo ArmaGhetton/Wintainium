@@ -1,0 +1,278 @@
+using System.Text.Json.Nodes;
+using Wintainium.Core.Data;
+using Wintainium.Core.Logging;
+using Wintainium.Core.Releases;
+using Wintainium.Core.Session;
+using Wintainium.Core.Status;
+using Wintainium.Tests.Helpers;
+
+namespace Wintainium.Tests.Session;
+
+public sealed class EntryEditsTests : IDisposable
+{
+    private readonly TempDir dir = new();
+    private readonly FakeHttp http = new();
+    private readonly HttpClient client;
+    private readonly MemoryLog log = new();
+
+    public EntryEditsTests() => client = http.Client();
+
+    public void Dispose()
+    {
+        client.Dispose();
+        http.Dispose();
+        dir.Dispose();
+    }
+
+    private static string Esc(string path) => path.Replace("\\", "\\\\", StringComparison.Ordinal);
+
+    /// <summary>A session whose list holds one entry (the JSON given) and a row for it.</summary>
+    private (AppSession Session, AppRow Row) Open(string entryJson, IReadOnlyList<ReleaseAsset>? assets = null)
+    {
+        dir.Write("wintainium-apps.json", $"[ {entryJson}, {{ \"name\": \"Other\", \"exe\": \"o.exe\", \"source\": \"manual\" }} ]");
+        AppSession s = AppSession.Open(dir.Path, log, new FakeProtector(), client);
+        AppEntry e = s.List.Entries[0];
+        var row = new AppRow
+        {
+            Entry = e,
+            Status = Statuses.UpToDate,
+            Installed = "1.0",
+            Latest = "2.0",
+            Released = "",
+            Methods = e.Update,
+            Page = "",
+            Exe = e.ExpandedExe,
+            Assets = assets ?? [],
+        };
+        return (s, row);
+    }
+
+    private JsonObject Saved(int index = 0) => JsonNode.Parse(File.ReadAllText(dir.File("wintainium-apps.json")))!.AsArray()[index]!.AsObject();
+
+    // ---- Change exe path ----
+
+    [Fact]
+    public void Change_exe_saves_the_new_path_and_keeps_other_fields_in_order()
+    {
+        string stray = dir.Write("Desktop/xemu.exe", "x");
+        string real = dir.Write("Apps/xemu/xemu.exe", "x");
+        (AppSession s, AppRow row) = Open($$"""{ "name": "xemu", "custom": 1, "exe": "{{Esc(stray)}}", "source": "github", "repo": "xemu-project/xemu", "update": ["download", "page"] }""");
+        using (s)
+        {
+            Assert.True(EntryEdits.ChangeExe(s, row, real));
+        }
+
+        JsonObject saved = Saved();
+        Assert.Equal(real, saved["exe"]!.GetValue<string>());
+        Assert.Equal(["name", "custom", "exe", "source", "repo", "update"], saved.Select(kv => kv.Key));
+        Assert.Equal("Other", Saved(1)["name"]!.GetValue<string>());
+        Assert.True(File.Exists(dir.File("wintainium-apps.json.bak")));
+        Assert.Contains($"  xemu now points at {real}.", log.AllText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Change_exe_refuses_shortcuts_other_files_and_missing_files()
+    {
+        Assert.Equal("That is a shortcut. Pick the program it opens (the .exe) instead.", EntryEdits.CheckExe(dir.Write("a.lnk", "x")));
+        Assert.Equal("Pick a program file (.exe).", EntryEdits.CheckExe(dir.Write("a.txt", "x")));
+        Assert.Equal("No file was picked.", EntryEdits.CheckExe(" "));
+        Assert.StartsWith("Not found: ", EntryEdits.CheckExe(dir.File("missing.exe")), StringComparison.Ordinal);
+        Assert.Null(EntryEdits.CheckExe(dir.Write("A/a.EXE", "x")));
+    }
+
+    [Fact]
+    public void Change_exe_to_a_shortcut_changes_nothing()
+    {
+        string exe = dir.Write("A/a.exe", "x");
+        (AppSession s, AppRow row) = Open($$"""{ "name": "A", "exe": "{{Esc(exe)}}", "source": "github", "repo": "o/a" }""");
+        string before = File.ReadAllText(dir.File("wintainium-apps.json"));
+        using (s)
+        {
+            Assert.False(EntryEdits.ChangeExe(s, row, dir.Write("A/a.lnk", "x")));
+        }
+
+        Assert.Equal(before, File.ReadAllText(dir.File("wintainium-apps.json")));
+        Assert.Contains(("  That is a shortcut. Pick the program it opens (the .exe) instead.", LogColor.Yellow), log.Lines);
+    }
+
+    [Fact]
+    public void Change_exe_is_not_offered_for_mods_or_wintainium_itself()
+    {
+        (AppSession s, AppRow mod) = Open("""{ "name": "Mod", "exe": "p.ips", "installDir": "M", "installedTag": "v1", "source": "github", "repo": "o/m" }""");
+        using (s)
+        {
+            Assert.NotNull(EntryEdits.CannotChangeExe(mod));
+            Assert.False(EntryEdits.ChangeExe(s, mod, dir.Write("a.exe", "x")));
+        }
+
+        (AppSession s2, AppRow self) = Open($$"""{ "name": "Wintainium", "exe": "w.exe", "source": "github", "repo": "{{Wintainium.Core.AppInfo.Repo}}" }""");
+        using (s2)
+        {
+            Assert.Equal("Wintainium's own row always points at itself.", EntryEdits.CannotChangeExe(self));
+            Assert.Equal("Wintainium updates itself.", EntryEdits.CannotSwitchToZip(self));
+        }
+    }
+
+    [Fact]
+    public void Change_exe_outside_the_install_folder_says_zip_updates_still_go_there()
+    {
+        string old = dir.Write("Apps/A/bin/a.exe", "x");
+        string other = dir.Write("Elsewhere/a.exe", "x");
+        (AppSession s, AppRow row) = Open($$"""{ "name": "A", "exe": "{{Esc(old)}}", "installDir": "{{Esc(dir.File("Apps/A"))}}", "source": "github", "repo": "o/a", "update": ["zip"] }""");
+        using (s)
+        {
+            Assert.True(EntryEdits.ChangeExe(s, row, other));
+        }
+
+        Assert.Contains(log.Lines, l => l.Color == LogColor.Yellow && l.Text.Contains("Zip updates still unpack into", StringComparison.Ordinal));
+    }
+
+    // ---- Switch to zip install ----
+
+    [Fact]
+    public void Switch_to_zip_replaces_download_and_asks_first()
+    {
+        string exe = dir.Write("Apps/xemu/xemu.exe", "x");
+        (AppSession s, AppRow row) = Open($$"""{ "name": "xemu", "exe": "{{Esc(exe)}}", "source": "github", "repo": "xemu-project/xemu", "update": ["download", "page"], "extra": true }""");
+        var prompts = new FakePrompts();
+        using (s)
+        {
+            Assert.False(EntryEdits.SwitchToZip(s, row, dir.File("Apps/xemu"), prompts, []));
+            Assert.StartsWith("Switch xemu to zip install? Each update backs up ", prompts.Asked.Single(), StringComparison.Ordinal);
+            Assert.Equal(["download", "page"], Saved()["update"]!.AsArray().Select(n => n!.GetValue<string>()));
+
+            prompts.Confirms.Enqueue(true);
+            Assert.True(EntryEdits.SwitchToZip(s, row, dir.File("Apps/xemu"), prompts, []));
+        }
+
+        JsonObject saved = Saved();
+        Assert.Equal(["zip", "page"], saved["update"]!.AsArray().Select(n => n!.GetValue<string>()));
+        Assert.False(saved.ContainsKey("installDir"));
+        Assert.Equal(["name", "exe", "source", "repo", "update", "extra"], saved.Select(kv => kv.Key));
+    }
+
+    [Fact]
+    public void Switch_to_zip_into_a_parent_folder_sets_installDir()
+    {
+        string exe = dir.Write("Apps/Tool/bin/tool.exe", "x");
+        (AppSession s, AppRow row) = Open($$"""{ "name": "Tool", "exe": "{{Esc(exe)}}", "source": "gitlab", "api": "https://gitlab.com/api", "update": ["emudeck", "page"] }""");
+        var prompts = new FakePrompts();
+        prompts.Confirms.Enqueue(true);
+        using (s)
+        {
+            Assert.True(EntryEdits.SwitchToZip(s, row, dir.File("Apps/Tool"), prompts, []));
+        }
+
+        JsonObject saved = Saved();
+        Assert.Equal(["zip", "emudeck", "page"], saved["update"]!.AsArray().Select(n => n!.GetValue<string>()));
+        Assert.Equal(dir.File("Apps/Tool"), saved["installDir"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Switch_to_zip_back_to_the_exe_folder_drops_installDir()
+    {
+        string exe = dir.Write("Apps/Tool/tool.exe", "x");
+        (AppSession s, AppRow row) = Open($$"""{ "name": "Tool", "exe": "{{Esc(exe)}}", "installDir": "{{Esc(dir.File("Apps"))}}", "source": "github", "repo": "o/t", "update": ["zip", "page"] }""");
+        var prompts = new FakePrompts();
+        prompts.Confirms.Enqueue(true);
+        using (s)
+        {
+            Assert.Equal(dir.File("Apps"), EntryEdits.DefaultZipFolder(row));
+            Assert.True(EntryEdits.SwitchToZip(s, row, dir.File("Apps/Tool"), prompts, []));
+        }
+
+        Assert.False(Saved().ContainsKey("installDir"));
+    }
+
+    [Fact]
+    public void Switch_to_zip_when_already_zip_into_that_folder_changes_nothing()
+    {
+        string exe = dir.Write("Apps/A/a.exe", "x");
+        (AppSession s, AppRow row) = Open($$"""{ "name": "A", "exe": "{{Esc(exe)}}", "source": "github", "repo": "o/a", "update": ["zip", "page"] }""");
+        var prompts = new FakePrompts();
+        using (s)
+        {
+            Assert.False(EntryEdits.SwitchToZip(s, row, dir.File("Apps/A"), prompts, []));
+        }
+
+        Assert.Empty(prompts.Asked);
+        Assert.Contains("already updates by unpacking", log.AllText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Switch_to_zip_refuses_a_folder_without_the_exe_and_broad_folders()
+    {
+        string exe = dir.Write("Desktop/xemu.exe", "x");
+        Directory.CreateDirectory(dir.File("Apps/xemu"));
+        (AppSession s, AppRow row) = Open($$"""{ "name": "xemu", "exe": "{{Esc(exe)}}", "source": "github", "repo": "xemu-project/xemu", "update": ["download"] }""");
+        using (s)
+        {
+            string? notThere = EntryEdits.CheckZipFolder(dir.File("Apps/xemu"), row, []);
+            Assert.Contains("is not in that folder", notThere, StringComparison.Ordinal);
+            Assert.Contains("Change exe path...", notThere, StringComparison.Ordinal);
+
+            string? broad = EntryEdits.CheckZipFolder(dir.File("Desktop"), row, [dir.File("Desktop") + Path.DirectorySeparatorChar]);
+            Assert.Contains("holds much more than one app", broad, StringComparison.Ordinal);
+
+            string root = Path.GetPathRoot(dir.Path)!;
+            Assert.Contains("holds much more than one app", EntryEdits.CheckZipFolder(root, row, []), StringComparison.Ordinal);
+            Assert.StartsWith("Folder not found: ", EntryEdits.CheckZipFolder(dir.File("nope"), row, []), StringComparison.Ordinal);
+            Assert.Null(EntryEdits.CheckZipFolder(dir.File("Desktop"), row, []));
+
+            var prompts = new FakePrompts();
+            Assert.False(EntryEdits.SwitchToZip(s, row, dir.File("Apps/xemu"), prompts, []));
+            Assert.Empty(prompts.Asked);
+        }
+
+        Assert.Equal(["download"], Saved()["update"]!.AsArray().Select(n => n!.GetValue<string>()));
+    }
+
+    [Theory]
+    [InlineData("""{ "name": "I", "exe": "i.exe", "source": "itch", "url": "https://a.itch.io/i" }""", "itch.io downloads go through its website, so Wintainium can't unpack them.")]
+    [InlineData("""{ "name": "M", "exe": "m.exe", "source": "manual" }""", "M has no release files to download.")]
+    [InlineData("""{ "name": "D", "exe": "d.exe", "source": "manual", "downloadUrl": "https://example.org/{version}/d.zip" }""", null)]
+    [InlineData("""{ "name": "G", "exe": "g.exe", "source": "GitHub", "repo": "o/g" }""", null)]
+    [InlineData("""{ "name": "F", "exe": "f.exe", "source": "gitea", "api": "https://codeberg.org/api" }""", null)]
+    [InlineData("""{ "name": "P", "exe": "p.exe", "source": "dolphin", "api": "https://dolphin-emu.org/api" }""", null)]
+    public void Switch_to_zip_needs_release_files(string json, string? why)
+    {
+        (AppSession s, AppRow row) = Open(json);
+        using (s)
+        {
+            Assert.Equal(why, EntryEdits.CannotSwitchToZip(row));
+        }
+    }
+
+    [Fact]
+    public void Switch_to_zip_warns_when_the_release_has_no_matching_archive()
+    {
+        string exe = dir.Write("Apps/A/a.exe", "x");
+        ReleaseAsset[] assets = [new("a-setup.exe", "https://x/a-setup.exe"), new("a-linux.zip", "https://x/a-linux.zip")];
+        (AppSession s, AppRow row) = Open($$"""{ "name": "A", "exe": "{{Esc(exe)}}", "source": "github", "repo": "o/a", "asset": "setup\\.exe$", "update": ["installer", "page"] }""", assets);
+        var prompts = new FakePrompts();
+        prompts.Confirms.Enqueue(true);
+        using (s)
+        {
+            Assert.True(EntryEdits.SwitchToZip(s, row, dir.File("Apps/A"), prompts, []));
+        }
+
+        Assert.Equal(["zip", "installer", "page"], Saved()["update"]!.AsArray().Select(n => n!.GetValue<string>()));
+        Assert.Contains(log.Lines, l => l.Color == LogColor.Yellow && l.Text.Contains("no .zip or .7z that matches", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Switch_to_zip_does_not_warn_when_a_matching_zip_exists()
+    {
+        string exe = dir.Write("Apps/A/a.exe", "x");
+        ReleaseAsset[] assets = [new("a-win-x86_64.zip", "https://x/a.zip"), new("a.dmg", "https://x/a.dmg")];
+        (AppSession s, AppRow row) = Open($$"""{ "name": "A", "exe": "{{Esc(exe)}}", "source": "github", "repo": "o/a", "update": ["download"] }""", assets);
+        var prompts = new FakePrompts();
+        prompts.Confirms.Enqueue(true);
+        using (s)
+        {
+            Assert.True(EntryEdits.SwitchToZip(s, row, dir.File("Apps/A"), prompts, []));
+        }
+
+        Assert.DoesNotContain("no .zip or .7z", log.AllText, StringComparison.Ordinal);
+    }
+}
