@@ -111,7 +111,26 @@ jobs:
           $notes = foreach ($l in $lines[($start + 1)..($lines.Count - 1)]) { if ($l -like '## *') { break }; $l }
           # Fixed opening in description; release notes only, not CHANGELOG.md.
           $opening = '> **Built with Claude.** Wintainium was written with Claude. It downloads and runs programs, so please review the code and use it at your own discretion.'
-          ($opening + "`n`n" + ($notes -join "`n").Trim()) | Set-Content dist/notes.md -Encoding utf8
+          # Fixed closing: CHANGELOG link, checksums of the two downloads, security contact.
+          $exe = (Get-FileHash dist/Wintainium.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zip = (Get-FileHash "dist/Wintainium-$ver-portable.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $closing = @'
+          Full list: [CHANGELOG.md](https://github.com/{0}/blob/{1}/CHANGELOG.md)
+
+          ## Checksums (SHA-256)
+
+          | File | SHA-256 |
+          |---|---|
+          | `Wintainium.exe` | `{2}` |
+          | `Wintainium-{3}-portable.zip` | `{4}` |
+
+          To check a download in PowerShell: `Get-FileHash .\Wintainium.exe` and compare with the line above. You can also check where it was built: `gh attestation verify .\Wintainium.exe --repo {0}`.
+
+          ## Reporting a security issue
+
+          Please don't open a public issue. Use **Security > Report a vulnerability** on this repository (GitHub's private vulnerability reporting); see [SECURITY.md](https://github.com/{0}/blob/main/SECURITY.md).
+          '@ -f $env:GITHUB_REPOSITORY, $env:GITHUB_REF_NAME, $exe, $ver, $zip
+          ($opening + "`n`n" + ($notes -join "`n").Trim() + "`n`n" + $closing.Trim()) | Set-Content dist/notes.md -Encoding utf8
 
       - name: Create the draft release
         shell: pwsh
