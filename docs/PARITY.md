@@ -85,7 +85,7 @@ How to use it:
 
 ## 6. Downloads, checksums and Windows Security
 
-- [x] **W-01** Asset choice: `downloadUrl` with `{version}` first; else assets matching `asset`; one = used, several = numbered choice (Enter = cancel); none = release page opened. Source: `Select-Asset`, `Get-AssetFile`. Proof: `DownloadTests.DownloadUrl_fills_version`, `Asset_pattern_picks_one_file_without_asking`, `Several_files_are_a_numbered_choice_and_Enter_cancels`, `No_matching_download_opens_the_release_page`
+- [x] **W-01** Asset choice: `downloadUrl` with `{version}` first; else assets matching `asset`; one = used, several = numbered choice (Enter = cancel; see X-19); none = release page opened. Source: `Select-Asset`, `Get-AssetFile`. Proof: `DownloadTests.DownloadUrl_fills_version`, `Asset_pattern_picks_one_file_without_asking`, `Several_files_are_a_numbered_choice_and_closing_cancels`, `No_matching_download_opens_the_release_page`
 - [x] **W-02** Safe file name: last part of the name only; refuses empty, `.`/`..`, control and `<>:"|?*` characters, trailing dot/space, device names (CON, PRN, AUX, NUL, CONIN$, CONOUT$, COM/LPT 0-9 and superscript 1-3, with or without extension); result must stay in the download folder. Source: `Get-SafeDownloadPath`. Proof: `DownloadTests.Safe_name_*`, `Traversal_name_lands_inside`, `Reserved_name_refused`
 - [x] **W-03** Downloads only over https; message and no file touched otherwise. Source: `Save-Download`, `Test-HttpsUrl`. Proof: `DownloadTests.Non_https_download_refused`
 - [ ] **W-04** Progress line with MB and seconds in the status bar; window stays responsive. Source: `Save-Download`. Proof:
@@ -149,7 +149,7 @@ How to use it:
 - [ ] **K-02** F5 = refresh. Source: `KeyDown`. Proof:
 - [ ] **K-03** Delete (grid focused) = remove from list (asks first). Source: `KeyDown`. Proof:
 - [ ] **K-04** Right-click selects the row under the mouse, then opens the menu. Source: `PreviewMouseRightButtonDown`. Proof:
-- [ ] **K-05** Menu: Update, What's new, Launch, separator, Open release page, Open folder, separator, Remove from list... Source: context menu. Proof:
+- [ ] **K-05** Menu: Update, What's new, Launch, separator, Open release page, Open folder, separator, Remove from list... (v0.4.x adds Change exe path... and Switch to zip install..., see X-20) Source: context menu. Proof:
 - [ ] **K-06** "Show Wintainium in gold" (checkable) only on the self row; saves `goldSelf` and updates the row at once. Source: context menu. Proof: saving: `SessionTests.Gold_is_saved_and_applied_to_the_self_row`; menu: PC check pending
 
 ## 12. Dialogs
@@ -165,7 +165,7 @@ Questions asked today (all become dialogs):
 | Update | "<app> is <status>. Run its update anyway? (y/N)" |
 | Update | "how? (Enter = 1, x = cancel)" (method choice) |
 | Update all | "Update <app> via <method>? (y/N, q = stop)" |
-| Asset | "Which file?" list, "number (Enter to cancel)" |
+| Asset | "Which file?" list, best match first, "number (Enter = suggested, x = cancel)" when the first file is suggested, else "number (Enter to cancel)" (X-19) |
 | EmuDeck | "Continue? (y/N)" |
 | Zip | "Continue? (y/N)" (after the backup explanation) |
 | Installer | "Run the installer now? (y/N)" |
@@ -225,7 +225,7 @@ Questions asked today (all become dialogs):
 
 ## 17. Install, update and uninstall (launcher)
 
-- [ ] **I-01** Run on its own: installs per user to `%LOCALAPPDATA%\Programs\Wintainium` (no admin), writes `installed-version.txt`, starts the installed copy and exits. Source: L `Main`, `Install`. Proof: decision and files: `SelfInstallerTests.A_download_with_no_install_installs`, `Install_writes_the_exe_and_marker_and_keeps_user_files`; start of the installed copy: PC check pending
+- [ ] **I-01** Run on its own: installs per user to `%LOCALAPPDATA%\Programs\Wintainium` (no admin), writes `installed-version.txt`, starts the installed copy and exits. Source: L `Main`, `Install`. Proof: decision and files: `SelfInstallerTests.A_download_with_no_install_installs`, `Install_writes_the_exe_and_marker_and_keeps_user_files`; antivirus holding the new file: `LockRetryTests.Install_waits_while_a_scanner_holds_the_new_file`, `A_stale_new_file_from_an_earlier_try_is_replaced`, `A_failed_install_leaves_no_new_file_behind`; start of the installed copy: PC check pending
 - [x] **I-02** Newer exe updates the installed copy; older never downgrades; user files (list, settings, token, cache) never touched. Source: L `Main`, `Install`. Proof: `SelfInstallerTests.A_download_updates_only_an_older_install`, `Install_writes_the_exe_and_marker_and_keeps_user_files`
 - [ ] **I-03** Installed copy open during an update: "close it, then Retry" with Retry/Cancel. Source: L `Install`. Proof: `SelfStart.Install` (OK/Cancel box: WPF has no Retry button); PC check pending
 - [ ] **I-04** Installed exe written fresh, so the download mark isn't copied to it. Source: L `Install`. Proof: exe written by stream copy to a new file (`SelfInstaller.Install`); mark check: PC check pending
@@ -280,7 +280,9 @@ CHANGELOG line. Numbers refer to SECURITY-REVIEW.md.
 - [ ] **X-15** Wizard welcome text describes the exe instead of "an unsigned PowerShell script ... Wintainium.ps1". Proof: `src/Wintainium.App/Ui/SetupWizard.xaml` (step 1); PC check pending
 - [x] **X-16** Cancel on any Add app question stops Add app (v0.3.0 took it as Enter, so Cancel on "Install folder" installed into the default folder). Files it already unpacked or copied, folders left empty and the download are removed again; files that were already in the folder stay. The same clean-up runs when an install-now add fails. (user decision) Proof: `AddAppTests.Cancel_on_the_link_stops`, `Cancel_on_the_install_folder_installs_nothing`, `Cancel_after_installing_removes_what_it_installed_but_not_files_that_were_there`
 - [x] **X-17** The hint line above the list also says "Del to remove" (the Delete key already removed the selected app after asking; owner asked for it to be listed). Proof: `SessionTests.Hint_text_names_the_keys`
-- [x] **X-18** Cancel (or Enter) at "Which file?" stops with "Cancelled." instead of saying "No matching download" and opening the release page; the page still opens when no file matches. Owner asked for it after the hands-on review. Proof: `DownloadTests.Cancelling_the_file_choice_does_not_open_the_page`, `No_matching_download_opens_the_release_page`
+- [x] **X-18** Cancel (or Enter, unless a file is suggested; see X-19) at "Which file?" stops with "Cancelled." instead of saying "No matching download" and opening the release page; the page still opens when no file matches. Owner asked for it after the hands-on review. Proof: `DownloadTests.Cancelling_the_file_choice_does_not_open_the_page`, `No_matching_download_opens_the_release_page`
+- [x] **X-19** "Which file?" lists the likely Windows download for this PC first and marks it "(suggested)": no pdb/dbg/symbols, source, Linux, macOS, AppImage or checksum file, and the PC's architecture (x64, or arm64 on an ARM64 PC) before the others. Those other files are listed below it, all still selectable; files that look alike keep the release's order. When a file is suggested, Enter takes it and a listed number picks that file; anything else (x, n, a wrong number) or closing the dialog cancels. With no suggested file, Enter cancels as before. Owner asked for it after a tester added xemu. Proof: `AssetRankingTests.Xemu_x64_zip_first`, `Xemu_extras_at_the_bottom`, `Xemu_arm64_zip_first_on_arm`, `Picker_offers_best_first`, `Picker_maps_number_to_shown_file`, `Picker_without_suggestion_keeps_enter_cancel`, `Picker_answers_with_suggestion`, `Picker_answers_without_suggestion`
+- [ ] **X-20** The row menu adds "Change exe path..." and "Switch to zip install..." after Open folder, so an entry is fixed in place instead of removed and added again (owner asked for it after a tester's xemu entry pointed at a stray exe). Change exe path takes an existing .exe only (shortcuts are followed to their program), keeps a leading %VARIABLE%, and says when "launch" still starts the old program. Switch to zip install makes zip the first method in place of download, sets or drops "installDir", and refuses drive roots, wide folders (profile, its parent, Desktop, Downloads, Documents, AppData, Program Files, Windows, ProgramData), folders that hold one of them, and folders without the exe. Not offered for Wintainium itself; zip not for itch.io or manual apps. Proof: `EntryEditsTests` (all cases); menu items and dialogs: PC check pending
 
 ## Dropped on purpose
 
