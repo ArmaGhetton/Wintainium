@@ -171,50 +171,23 @@ public static class SelfInstaller
     /// I-01 / I-04 / I-11: writes this exe into the folder as a new file (so the download mark
     /// isn't copied), records the version, and removes the files a v0.3.0 install carried.
     /// User files are never touched. Returns the installed exe.
-    /// The new file is written as Wintainium.exe.new and then renamed. Antivirus scans a freshly
-    /// written exe and holds it meanwhile, so each file step waits and tries again for a while
-    /// (<see cref="LockRetry"/>); a .new left by an earlier try is replaced, and removed again when
-    /// the install fails.
     /// </summary>
-    public static string Install(string ownExe, string dir, Version own, Action<TimeSpan>? sleep = null)
+    public static string Install(string ownExe, string dir, Version own)
     {
         ArgumentNullException.ThrowIfNull(own);
         Directory.CreateDirectory(dir);
         string target = Path.Combine(dir, ExeName);
         string temp = target + ".new";
-        try
+        using (FileStream src = File.OpenRead(ownExe))
+        using (FileStream dst = new(temp, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            LockRetry.Run(
-                () =>
-                {
-                    using FileStream src = File.OpenRead(ownExe);
-                    using FileStream dst = new(temp, FileMode.Create, FileAccess.Write, FileShare.None);
-                    src.CopyTo(dst);
-                },
-                sleep);
-            LockRetry.Run(() => File.Move(temp, target, overwrite: true), sleep);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            TryDelete(temp);
-            throw;
+            src.CopyTo(dst);
         }
 
-        LockRetry.Run(() => File.WriteAllText(Path.Combine(dir, Marker), own.ToString(), new UTF8Encoding(false)), sleep);
+        File.Move(temp, target, overwrite: true);
+        File.WriteAllText(Path.Combine(dir, Marker), own.ToString(), new UTF8Encoding(false));
         RemoveLegacyFiles(dir);
         return target;
-    }
-
-    private static void TryDelete(string file)
-    {
-        try
-        {
-            File.Delete(file);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // uninstall removes it, and the next install replaces it
-        }
     }
 
     /// <summary>
