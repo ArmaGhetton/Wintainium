@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- When the `GITHUB_TOKEN` environment variable holds a token Wintainium doesn't use, the note about it is shown once per session instead of on every check.
+
 ### Fixed
 - The first run of a downloaded `Wintainium.exe` could fail with "could not be installed ... Wintainium.exe.new ... being used by another process". Right after the new copy is written, antivirus (such as Microsoft Defender) briefly holds it open to scan it. Installing now waits and tries again for up to about 15 seconds, replaces a `Wintainium.exe.new` left by an earlier try, and removes it again if the install still fails.
 
