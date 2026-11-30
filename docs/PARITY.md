@@ -149,7 +149,7 @@ How to use it:
 - [ ] **K-02** F5 = refresh. Source: `KeyDown`. Proof:
 - [ ] **K-03** Delete (grid focused) = remove from list (asks first). Source: `KeyDown`. Proof:
 - [ ] **K-04** Right-click selects the row under the mouse, then opens the menu. Source: `PreviewMouseRightButtonDown`. Proof:
-- [ ] **K-05** Menu: Update, What's new, Launch, separator, Open release page, Open folder, separator, Remove from list... Source: context menu. Proof: (v0.4.x adds Change exe path... and Switch to zip install..., see X-20)
+- [ ] **K-05** Menu: Update, What's new, Launch, separator, Open release page, Open folder, separator, Remove from list... (v0.4.x adds Change exe path... and Switch to zip install..., see X-20) Source: context menu. Proof:
 - [ ] **K-06** "Show Wintainium in gold" (checkable) only on the self row; saves `goldSelf` and updates the row at once. Source: context menu. Proof: saving: `SessionTests.Gold_is_saved_and_applied_to_the_self_row`; menu: PC check pending
 
 ## 12. Dialogs
