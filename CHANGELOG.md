@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- "Which file?" now lists the Windows download for your PC first and marks it "(suggested)", so Enter takes it (when nothing is suggested, Enter cancels as before). Debug symbols (pdb, dbg), source archives, Linux, macOS, AppImage and checksum files go to the bottom, and an ARM64 PC gets the arm64 file first. Every file can still be picked by its number; any other answer, or closing the dialog, cancels.
 - When the `GITHUB_TOKEN` environment variable holds a token Wintainium doesn't use, the note about it is shown once per session instead of on every check.
 
 ## v0.4.0 - 2026-11-29

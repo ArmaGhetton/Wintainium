@@ -28,9 +28,13 @@ public sealed class FakePrompts : IUserPrompts
         return Confirms.Count > 0 && Confirms.Dequeue();
     }
 
+    /// <summary>The prompt line under each numbered choice.</summary>
+    public List<string> Prompts { get; } = [];
+
     public int? Choose(string title, IReadOnlyList<string> items, string prompt)
     {
         Asked.Add(title + ": " + string.Join(" | ", items));
+        Prompts.Add(prompt);
         return Choices.Count > 0 ? Choices.Dequeue() : null;
     }
 
