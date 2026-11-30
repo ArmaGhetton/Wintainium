@@ -5,6 +5,9 @@
 ### Added
 - Right-click an app for **Change exe path...** to point it at a different program, and **Switch to zip install...** to make it update by unpacking the release zip into its folder (backed up first). Both fix the entry in place, so an app no longer has to be removed and added again. Shortcuts (.lnk) are followed to the program they open; folders like the Desktop or Downloads are refused as an app folder, and so is a folder that doesn't hold the app's exe.
 
+### Changed
+- When the `GITHUB_TOKEN` environment variable holds a token Wintainium doesn't use, the note about it is shown once per session instead of on every check.
+
 ## v0.4.0 - 2026-11-29
 
 Wintainium is now a C# program on .NET 10 instead of PowerShell scripts. It looks and works the same: the same window, wizard, scan, update methods and data files. The changes below are the only intended differences.

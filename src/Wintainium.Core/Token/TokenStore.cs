@@ -11,6 +11,7 @@ public sealed class TokenStore
     private readonly string path;
     private readonly ISecretProtector protector;
     private readonly Func<string?> readEnvironment;
+    private int envNoteShown;
 
     public TokenStore(string tokenFile, ISecretProtector protector, Func<string?>? readEnvironment = null)
     {
@@ -58,7 +59,8 @@ public sealed class TokenStore
 
     /// <summary>
     /// The token release lookups send to api.github.com, or null. GITHUB_TOKEN comes first, as in
-    /// v0.3.0, but only when GitHub confirms it is a classic token with no scopes (X-04).
+    /// v0.3.0, but only when GitHub confirms it is a classic token with no scopes (X-04). When it
+    /// is set but not used, the log says so the first time only.
     /// </summary>
     public async Task<string?> GetLookupTokenAsync(HttpClient http, ILog log, CancellationToken cancel = default)
     {
@@ -74,7 +76,11 @@ public sealed class TokenStore
                 return env;
             }
 
-            log.Write("The GITHUB_TOKEN environment variable is set, but Wintainium doesn't use it: " + check.Message, LogColor.Yellow);
+            // The note is the same on every check, so it is shown once per app session.
+            if (Interlocked.Exchange(ref envNoteShown, 1) == 0)
+            {
+                log.Write("The GITHUB_TOKEN environment variable is set, but Wintainium doesn't use it: " + check.Message, LogColor.Yellow);
+            }
         }
 
         return ReadSaved(log)?.Token;
