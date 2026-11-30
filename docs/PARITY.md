@@ -225,7 +225,7 @@ Questions asked today (all become dialogs):
 
 ## 17. Install, update and uninstall (launcher)
 
-- [ ] **I-01** Run on its own: installs per user to `%LOCALAPPDATA%\Programs\Wintainium` (no admin), writes `installed-version.txt`, starts the installed copy and exits. Source: L `Main`, `Install`. Proof: decision and files: `SelfInstallerTests.A_download_with_no_install_installs`, `Install_writes_the_exe_and_marker_and_keeps_user_files`; start of the installed copy: PC check pending
+- [ ] **I-01** Run on its own: installs per user to `%LOCALAPPDATA%\Programs\Wintainium` (no admin), writes `installed-version.txt`, starts the installed copy and exits. Source: L `Main`, `Install`. Proof: decision and files: `SelfInstallerTests.A_download_with_no_install_installs`, `Install_writes_the_exe_and_marker_and_keeps_user_files`; antivirus holding the new file: `LockRetryTests.Install_waits_while_a_scanner_holds_the_new_file`, `A_stale_new_file_from_an_earlier_try_is_replaced`, `A_failed_install_leaves_no_new_file_behind`; start of the installed copy: PC check pending
 - [x] **I-02** Newer exe updates the installed copy; older never downgrades; user files (list, settings, token, cache) never touched. Source: L `Main`, `Install`. Proof: `SelfInstallerTests.A_download_updates_only_an_older_install`, `Install_writes_the_exe_and_marker_and_keeps_user_files`
 - [ ] **I-03** Installed copy open during an update: "close it, then Retry" with Retry/Cancel. Source: L `Install`. Proof: `SelfStart.Install` (OK/Cancel box: WPF has no Retry button); PC check pending
 - [ ] **I-04** Installed exe written fresh, so the download mark isn't copied to it. Source: L `Install`. Proof: exe written by stream copy to a new file (`SelfInstaller.Install`); mark check: PC check pending

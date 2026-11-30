@@ -6,6 +6,9 @@
 - "Which file?" now lists the Windows download for your PC first and marks it "(suggested)", so Enter takes it (when nothing is suggested, Enter cancels as before). Debug symbols (pdb, dbg), source archives, Linux, macOS, AppImage and checksum files go to the bottom, and an ARM64 PC gets the arm64 file first. Every file can still be picked by its number; any other answer, or closing the dialog, cancels.
 - When the `GITHUB_TOKEN` environment variable holds a token Wintainium doesn't use, the note about it is shown once per session instead of on every check.
 
+### Fixed
+- The first run of a downloaded `Wintainium.exe` could fail with "could not be installed ... Wintainium.exe.new ... being used by another process". Right after the new copy is written, antivirus (such as Microsoft Defender) briefly holds it open to scan it. Installing now waits and tries again for up to about 15 seconds, replaces a `Wintainium.exe.new` left by an earlier try, and removes it again if the install still fails.
+
 ## v0.4.0 - 2026-11-29
 
 Wintainium is now a C# program on .NET 10 instead of PowerShell scripts. It looks and works the same: the same window, wizard, scan, update methods and data files. The changes below are the only intended differences.
