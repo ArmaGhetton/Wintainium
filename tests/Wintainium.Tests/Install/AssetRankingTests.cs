@@ -1,0 +1,225 @@
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
+using Wintainium.Core.Data;
+using Wintainium.Core.Install;
+using Wintainium.Core.Releases;
+using Wintainium.Core.Status;
+using Wintainium.Tests.Helpers;
+
+namespace Wintainium.Tests.Install;
+
+/// <summary>"Which file?" offers the Windows download for this PC first; the other files follow.</summary>
+public sealed class AssetRankingTests
+{
+    // The release files a tester saw for xemu 0.8.139, in the order GitHub listed them.
+    private static readonly string[] Xemu =
+    [
+        "xemu-0.8.139-aarch64.AppImage",
+        "xemu-0.8.139-dbg-aarch64.AppImage",
+        "xemu-0.8.139-dbg-x86_64.AppImage",
+        "xemu-0.8.139-macos-universal.zip",
+        "xemu-0.8.139-windows-arm64-pdb.zip",
+        "xemu-0.8.139-windows-arm64.zip",
+        "xemu-0.8.139-windows-x86_64-pdb.zip",
+        "xemu-0.8.139-windows-x86_64.zip",
+        "xemu-0.8.139-x86_64.AppImage",
+        "xemu-0.8.139.tar.zst",
+    ];
+
+    // DuckStation-style names: "symbols" files, a mac build and a checksum list.
+    private static readonly string[] DuckStation =
+    [
+        "DuckStation-arm64.AppImage",
+        "DuckStation-x64.AppImage",
+        "duckstation-mac-release.zip",
+        "duckstation-windows-arm64-release-symbols.zip",
+        "duckstation-windows-arm64-release.zip",
+        "duckstation-windows-x64-release-symbols.zip",
+        "duckstation-windows-x64-release.zip",
+        "SHA256SUMS",
+    ];
+
+    // PCSX2-style names: 7z archives, "Qt" in the name, a macOS tar.xz.
+    private static readonly string[] Pcsx2 =
+    [
+        "pcsx2-v2.2.0-linux-appimage-x64-Qt.AppImage",
+        "pcsx2-v2.2.0-macos-Qt.tar.xz",
+        "pcsx2-v2.2.0-windows-x64-Qt-symbols.7z",
+        "pcsx2-v2.2.0-windows-x64-Qt.7z",
+    ];
+
+    // Cemu-style names: an Ubuntu zip that also says x64, and a dmg.
+    private static readonly string[] Cemu =
+    [
+        "cemu-2.6-macos-12-x64.dmg",
+        "cemu-2.6-ubuntu-22.04-x64.zip",
+        "Cemu-2.6-x86_64.AppImage",
+        "cemu-2.6-windows-x64.zip",
+    ];
+
+    private static IReadOnlyList<string> Order(string[] names, Architecture os) =>
+        [.. AssetRanking.Order([.. names.Select(n => new ReleaseAsset(n, "https://dl.example/" + n))], os).Select(a => a.Name)];
+
+    [Fact(DisplayName = "xemu: the Windows x86_64 zip comes first on an x64 PC")]
+    public void Xemu_x64_zip_first()
+    {
+        IReadOnlyList<string> o = Order(Xemu, Architecture.X64);
+        Assert.Equal("xemu-0.8.139-windows-x86_64.zip", o[0]);
+        Assert.Equal("xemu-0.8.139-windows-arm64.zip", o[1]); // still a Windows program, below the x64 one
+        Assert.Equal(Xemu.Length, o.Count);
+        Assert.Equal(Xemu.Order(), o.Order()); // nothing dropped or doubled
+    }
+
+    [Fact(DisplayName = "xemu: pdb, dbg, AppImage, macOS and source files go to the bottom")]
+    public void Xemu_extras_at_the_bottom()
+    {
+        IReadOnlyList<string> o = Order(Xemu, Architecture.X64);
+        string[] bottom = [.. o.Skip(2)];
+        Assert.Equal(
+            [
+                "xemu-0.8.139-aarch64.AppImage",
+                "xemu-0.8.139-dbg-aarch64.AppImage",
+                "xemu-0.8.139-dbg-x86_64.AppImage",
+                "xemu-0.8.139-macos-universal.zip",
+                "xemu-0.8.139-windows-arm64-pdb.zip",
+                "xemu-0.8.139-windows-x86_64-pdb.zip",
+                "xemu-0.8.139-x86_64.AppImage",
+                "xemu-0.8.139.tar.zst",
+            ],
+            bottom); // in the release's own order
+    }
+
+    [Fact(DisplayName = "xemu: the Windows arm64 zip comes first on an ARM64 PC, x64 next")]
+    public void Xemu_arm64_zip_first_on_arm()
+    {
+        IReadOnlyList<string> o = Order(Xemu, Architecture.Arm64);
+        Assert.Equal("xemu-0.8.139-windows-arm64.zip", o[0]);
+        Assert.Equal("xemu-0.8.139-windows-x86_64.zip", o[1]);
+    }
+
+    [Fact(DisplayName = "DuckStation: the x64 release zip first, symbols and SHA256SUMS below")]
+    public void DuckStation_order()
+    {
+        IReadOnlyList<string> o = Order(DuckStation, Architecture.X64);
+        Assert.Equal(["duckstation-windows-x64-release.zip", "duckstation-windows-arm64-release.zip"], o.Take(2));
+        Assert.Equal("SHA256SUMS", o[^1]);
+    }
+
+    [Fact(DisplayName = "PCSX2: the Windows 7z first, not its symbols")]
+    public void Pcsx2_order() =>
+        Assert.Equal("pcsx2-v2.2.0-windows-x64-Qt.7z", Order(Pcsx2, Architecture.X64)[0]);
+
+    [Fact(DisplayName = "Cemu: the Windows zip first, not the Ubuntu zip")]
+    public void Cemu_order() =>
+        Assert.Equal("cemu-2.6-windows-x64.zip", Order(Cemu, Architecture.X64)[0]);
+
+    [Theory(DisplayName = "matching ignores case: '<name>'")]
+    [InlineData("APP-WINDOWS-X86_64.ZIP", "app-windows-x86_64-PDB.zip")]
+    [InlineData("App-Win64.zip", "App-Linux-x64.tar.gz")]
+    [InlineData("App-x64-Setup.EXE", "App-x64-Setup.exe.SHA256")]
+    public void Case_is_ignored(string best, string other) =>
+        Assert.Equal(best, Order([other, best], Architecture.X64)[0]);
+
+    [Fact(DisplayName = "darwin is not a Windows name")]
+    public void Darwin_is_not_windows() =>
+        Assert.Equal("tool-x64.zip", Order(["tool-darwin-x64.zip", "tool-x64.zip"], Architecture.X64)[0]);
+
+    [Fact(DisplayName = "64-bit before 32-bit on an x64 PC")]
+    public void X64_before_x86() =>
+        Assert.Equal(["tool-win64.zip", "tool-win32.zip"], Order(["tool-win32.zip", "tool-win64.zip"], Architecture.X64));
+
+    [Fact(DisplayName = "files with nothing to tell them apart keep the release's order")]
+    public void Ties_keep_order() =>
+        Assert.Equal(["b.zip", "a.zip", "c.exe"], Order(["b.zip", "a.zip", "c.exe"], Architecture.X64));
+
+    [Theory(DisplayName = "suggested only for a likely match: '<name>'")]
+    [InlineData("xemu-0.8.139-windows-x86_64.zip", true)]
+    [InlineData("tool.zip", true)]
+    [InlineData("xemu-0.8.139-windows-arm64.zip", false)]
+    [InlineData("tool-win32.zip", false)]
+    [InlineData("xemu-0.8.139-x86_64.AppImage", false)]
+    public void Likely_match(string name, bool likely) =>
+        Assert.Equal(likely, AssetRanking.IsLikelyMatch(name, Architecture.X64));
+
+    [Fact(DisplayName = "Which file? lists the best file first, marks it, and Enter takes it")]
+    public void Picker_offers_best_first()
+    {
+        // names whose order doesn't depend on the test machine's architecture
+        AppRow row = Row(
+            new ReleaseAsset("tool-1.2-windows-pdb.zip", "https://dl.example/pdb"),
+            new ReleaseAsset("tool-1.2-linux.tar.gz", "https://dl.example/tar"),
+            new ReleaseAsset("tool-1.2-windows.zip", "https://dl.example/win"));
+        var prompts = new FakePrompts();
+        prompts.Choices.Enqueue(0); // Enter = 1
+        ReleaseAsset? got = AssetPicker.Select(row, prompts, out bool cancelled);
+        Assert.False(cancelled);
+        Assert.Equal("tool-1.2-windows.zip", got!.Name);
+        Assert.Equal("Which file?: tool-1.2-windows.zip  (suggested) | tool-1.2-windows-pdb.zip | tool-1.2-linux.tar.gz", prompts.Asked[0]);
+        Assert.Equal(AssetPicker.SuggestedPrompt, prompts.Prompts[0]);
+    }
+
+    [Fact(DisplayName = "Which file? without a suggested file keeps Enter = cancel")]
+    public void Picker_without_suggestion_keeps_enter_cancel()
+    {
+        AppRow row = Row(
+            new ReleaseAsset("tool-1.2-linux.tar.gz", "https://dl.example/tar"),
+            new ReleaseAsset("tool-1.2-macos.dmg", "https://dl.example/dmg"));
+        var prompts = new FakePrompts();
+        Assert.Null(AssetPicker.Select(row, prompts, out bool cancelled));
+        Assert.True(cancelled);
+        Assert.DoesNotContain(AssetPicker.SuggestedMark, prompts.Asked[0], StringComparison.Ordinal);
+        Assert.Equal(AssetPicker.ChoicePrompt, prompts.Prompts[0]);
+    }
+
+    [Fact(DisplayName = "Which file? picks the file shown at that number, not the release's order")]
+    public void Picker_maps_number_to_shown_file()
+    {
+        AppRow row = Row(
+            new ReleaseAsset("tool-1.2-windows-pdb.zip", "https://dl.example/pdb"),
+            new ReleaseAsset("tool-1.2-windows.zip", "https://dl.example/win"));
+        var prompts = new FakePrompts();
+        prompts.Choices.Enqueue(1);
+        Assert.Equal("https://dl.example/pdb", AssetPicker.Select(row, prompts)!.Url);
+    }
+
+    [Theory(DisplayName = "Which file? with a suggested file, answer '<answer>'")]
+    [InlineData("", 0)]
+    [InlineData("  ", 0)]
+    [InlineData("2", 1)]
+    [InlineData("3", 2)]
+    [InlineData("x", null)]
+    [InlineData("n", null)]
+    [InlineData("cancel", null)]
+    [InlineData("9", null)]
+    [InlineData("0", null)]
+    [InlineData("-1", null)]
+    [InlineData("1x", null)]
+    public void Picker_answers_with_suggestion(string answer, int? index) =>
+        Assert.Equal(index, Wintainium.Core.Session.ChoiceAnswer.Parse(answer, 3, AssetPicker.SuggestedPrompt));
+
+    [Theory(DisplayName = "Which file? without a suggested file, answer '<answer>'")]
+    [InlineData("", null)]
+    [InlineData("2", 1)]
+    [InlineData("n", null)]
+    [InlineData("9", null)]
+    public void Picker_answers_without_suggestion(string answer, int? index) =>
+        Assert.Equal(index, Wintainium.Core.Session.ChoiceAnswer.Parse(answer, 3, AssetPicker.ChoicePrompt));
+
+    [Fact(DisplayName = "closing the Which file? dialog cancels")]
+    public void Closing_cancels() =>
+        Assert.Null(Wintainium.Core.Session.ChoiceAnswer.Parse(null, 3, AssetPicker.SuggestedPrompt));
+
+    private static AppRow Row(params ReleaseAsset[] assets) => new()
+    {
+        Entry = new AppEntry(JsonNode.Parse("""{ "name": "Tool" }""")!.AsObject()),
+        Status = Statuses.Update,
+        Installed = "1.1",
+        Latest = "v1.2",
+        LatestTag = "v1.2",
+        Released = "2026-11-20",
+        Methods = ["download", "page"],
+        Page = "https://gh/tool/releases/tag/v1.2",
+        Exe = "",
+        Assets = assets,
+    };
+}
