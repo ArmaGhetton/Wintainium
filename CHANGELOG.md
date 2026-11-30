@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- "Which file?" now lists the Windows download for your PC first and marks it "(suggested)", so Enter takes it. Debug symbols (pdb, dbg), source archives, Linux, macOS, AppImage and checksum files go to the bottom, and an ARM64 PC gets the arm64 file first. Every file can still be picked; type x or close the dialog to cancel.
+
 ## v0.4.0 - 2026-11-29
 
 Wintainium is now a C# program on .NET 10 instead of PowerShell scripts. It looks and works the same: the same window, wizard, scan, update methods and data files. The changes below are the only intended differences.

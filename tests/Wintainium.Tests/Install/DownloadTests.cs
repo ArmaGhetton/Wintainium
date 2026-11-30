@@ -153,7 +153,7 @@ public sealed class DownloadTests : IDisposable
     }
 
     [Fact]
-    public void Several_files_are_a_numbered_choice_and_Enter_cancels()
+    public void Several_files_are_a_numbered_choice_and_closing_cancels()
     {
         AppRow row = Row("""{ "name": "Tool" }""", Zip, new("Tool-v1.2-arm64.zip", Base + "b"));
         rig.Prompts.Choices.Enqueue(1);

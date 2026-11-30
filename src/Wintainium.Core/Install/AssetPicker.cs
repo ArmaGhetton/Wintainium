@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Wintainium.Core.Releases;
 using Wintainium.Core.Status;
@@ -7,6 +8,12 @@ namespace Wintainium.Core.Install;
 /// <summary>Which file of a release to download (Select-Asset).</summary>
 public static class AssetPicker
 {
+    /// <summary>The question under the list: Enter takes the first (best) file, x or closing the dialog cancels.</summary>
+    public const string ChoicePrompt = "number (Enter = 1, x = cancel)";
+
+    /// <summary>Added after the first file when it looks like the Windows download for this PC.</summary>
+    public const string SuggestedMark = "  (suggested)";
+
     public static ReleaseAsset? Select(AppRow row, IUserPrompts prompts) => Select(row, prompts, out _);
 
     /// <summary>
@@ -46,10 +53,19 @@ public static class AssetPicker
             return assets[0];
         }
 
-        int? pick = prompts.Choose("Which file?", [.. assets.Select(a => a.Name)], "number (Enter to cancel)");
-        if (pick is int i && i >= 0 && i < assets.Count)
+        // Best match for this PC first, so Enter takes it; every file stays on the list.
+        Architecture os = RuntimeInformation.OSArchitecture;
+        IReadOnlyList<ReleaseAsset> ordered = AssetRanking.Order(assets, os);
+        string[] items = [.. ordered.Select(a => a.Name)];
+        if (AssetRanking.IsLikelyMatch(items[0], os))
         {
-            return assets[i];
+            items[0] += SuggestedMark;
+        }
+
+        int? pick = prompts.Choose("Which file?", items, ChoicePrompt);
+        if (pick is int i && i >= 0 && i < ordered.Count)
+        {
+            return ordered[i];
         }
 
         cancelled = true;
