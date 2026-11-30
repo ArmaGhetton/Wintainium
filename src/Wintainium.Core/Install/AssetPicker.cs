@@ -8,8 +8,11 @@ namespace Wintainium.Core.Install;
 /// <summary>Which file of a release to download (Select-Asset).</summary>
 public static class AssetPicker
 {
-    /// <summary>The question under the list: Enter takes the first (best) file, x or closing the dialog cancels.</summary>
-    public const string ChoicePrompt = "number (Enter = 1, x = cancel)";
+    /// <summary>The question under the list when the first file is suggested: Enter takes it; a wrong number or any other answer cancels.</summary>
+    public const string SuggestedPrompt = "number (Enter = suggested, x = cancel)";
+
+    /// <summary>The question when no file is suggested: Enter or any answer that isn't a listed number cancels (v0.3.0).</summary>
+    public const string ChoicePrompt = "number (Enter to cancel)";
 
     /// <summary>Added after the first file when it looks like the Windows download for this PC.</summary>
     public const string SuggestedMark = "  (suggested)";
@@ -57,12 +60,13 @@ public static class AssetPicker
         Architecture os = RuntimeInformation.OSArchitecture;
         IReadOnlyList<ReleaseAsset> ordered = AssetRanking.Order(assets, os);
         string[] items = [.. ordered.Select(a => a.Name)];
-        if (AssetRanking.IsLikelyMatch(items[0], os))
+        bool suggested = AssetRanking.IsLikelyMatch(items[0], os);
+        if (suggested)
         {
             items[0] += SuggestedMark;
         }
 
-        int? pick = prompts.Choose("Which file?", items, ChoicePrompt);
+        int? pick = prompts.Choose("Which file?", items, suggested ? SuggestedPrompt : ChoicePrompt);
         if (pick is int i && i >= 0 && i < ordered.Count)
         {
             return ordered[i];

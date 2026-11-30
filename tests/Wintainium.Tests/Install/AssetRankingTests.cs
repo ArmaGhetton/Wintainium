@@ -155,6 +155,19 @@ public sealed class AssetRankingTests
         Assert.False(cancelled);
         Assert.Equal("tool-1.2-windows.zip", got!.Name);
         Assert.Equal("Which file?: tool-1.2-windows.zip  (suggested) | tool-1.2-windows-pdb.zip | tool-1.2-linux.tar.gz", prompts.Asked[0]);
+        Assert.Equal(AssetPicker.SuggestedPrompt, prompts.Prompts[0]);
+    }
+
+    [Fact(DisplayName = "Which file? without a suggested file keeps Enter = cancel")]
+    public void Picker_without_suggestion_keeps_enter_cancel()
+    {
+        AppRow row = Row(
+            new ReleaseAsset("tool-1.2-linux.tar.gz", "https://dl.example/tar"),
+            new ReleaseAsset("tool-1.2-macos.dmg", "https://dl.example/dmg"));
+        var prompts = new FakePrompts();
+        Assert.Null(AssetPicker.Select(row, prompts, out bool cancelled));
+        Assert.True(cancelled);
+        Assert.DoesNotContain(AssetPicker.SuggestedMark, prompts.Asked[0], StringComparison.Ordinal);
         Assert.Equal(AssetPicker.ChoicePrompt, prompts.Prompts[0]);
     }
 
@@ -169,12 +182,32 @@ public sealed class AssetRankingTests
         Assert.Equal("https://dl.example/pdb", AssetPicker.Select(row, prompts)!.Url);
     }
 
-    [Theory(DisplayName = "Which file? answer '<answer>'")]
+    [Theory(DisplayName = "Which file? with a suggested file, answer '<answer>'")]
     [InlineData("", 0)]
+    [InlineData("  ", 0)]
     [InlineData("2", 1)]
+    [InlineData("3", 2)]
     [InlineData("x", null)]
-    public void Picker_answers(string answer, int? index) =>
+    [InlineData("n", null)]
+    [InlineData("cancel", null)]
+    [InlineData("9", null)]
+    [InlineData("0", null)]
+    [InlineData("-1", null)]
+    [InlineData("1x", null)]
+    public void Picker_answers_with_suggestion(string answer, int? index) =>
+        Assert.Equal(index, Wintainium.Core.Session.ChoiceAnswer.Parse(answer, 3, AssetPicker.SuggestedPrompt));
+
+    [Theory(DisplayName = "Which file? without a suggested file, answer '<answer>'")]
+    [InlineData("", null)]
+    [InlineData("2", 1)]
+    [InlineData("n", null)]
+    [InlineData("9", null)]
+    public void Picker_answers_without_suggestion(string answer, int? index) =>
         Assert.Equal(index, Wintainium.Core.Session.ChoiceAnswer.Parse(answer, 3, AssetPicker.ChoicePrompt));
+
+    [Fact(DisplayName = "closing the Which file? dialog cancels")]
+    public void Closing_cancels() =>
+        Assert.Null(Wintainium.Core.Session.ChoiceAnswer.Parse(null, 3, AssetPicker.SuggestedPrompt));
 
     private static AppRow Row(params ReleaseAsset[] assets) => new()
     {

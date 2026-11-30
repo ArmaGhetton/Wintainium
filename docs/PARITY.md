@@ -165,7 +165,7 @@ Questions asked today (all become dialogs):
 | Update | "<app> is <status>. Run its update anyway? (y/N)" |
 | Update | "how? (Enter = 1, x = cancel)" (method choice) |
 | Update all | "Update <app> via <method>? (y/N, q = stop)" |
-| Asset | "Which file?" list, best match first, "number (Enter = 1, x = cancel)" (X-19) |
+| Asset | "Which file?" list, best match first, "number (Enter = suggested, x = cancel)" when the first file is suggested, else "number (Enter to cancel)" (X-19) |
 | EmuDeck | "Continue? (y/N)" |
 | Zip | "Continue? (y/N)" (after the backup explanation) |
 | Installer | "Run the installer now? (y/N)" |
@@ -280,8 +280,8 @@ CHANGELOG line. Numbers refer to SECURITY-REVIEW.md.
 - [ ] **X-15** Wizard welcome text describes the exe instead of "an unsigned PowerShell script ... Wintainium.ps1". Proof: `src/Wintainium.App/Ui/SetupWizard.xaml` (step 1); PC check pending
 - [x] **X-16** Cancel on any Add app question stops Add app (v0.3.0 took it as Enter, so Cancel on "Install folder" installed into the default folder). Files it already unpacked or copied, folders left empty and the download are removed again; files that were already in the folder stay. The same clean-up runs when an install-now add fails. (user decision) Proof: `AddAppTests.Cancel_on_the_link_stops`, `Cancel_on_the_install_folder_installs_nothing`, `Cancel_after_installing_removes_what_it_installed_but_not_files_that_were_there`
 - [x] **X-17** The hint line above the list also says "Del to remove" (the Delete key already removed the selected app after asking; owner asked for it to be listed). Proof: `SessionTests.Hint_text_names_the_keys`
-- [x] **X-18** Cancel (or x; Enter before X-19) at "Which file?" stops with "Cancelled." instead of saying "No matching download" and opening the release page; the page still opens when no file matches. Owner asked for it after the hands-on review. Proof: `DownloadTests.Cancelling_the_file_choice_does_not_open_the_page`, `No_matching_download_opens_the_release_page`
-- [x] **X-19** "Which file?" lists the likely Windows download for this PC first and marks it "(suggested)": no pdb/dbg/symbols, source, Linux, macOS, AppImage or checksum file, and the PC's architecture (x64, or arm64 on an ARM64 PC) before the others. Those other files are listed below it, all still selectable; files that look alike keep the release's order. Enter takes the first file; x or closing the dialog cancels. Owner asked for it after a tester added xemu. Proof: `AssetRankingTests.Xemu_x64_zip_first`, `Xemu_extras_at_the_bottom`, `Xemu_arm64_zip_first_on_arm`, `Picker_offers_best_first`, `Picker_maps_number_to_shown_file`
+- [x] **X-18** Cancel (or Enter, unless a file is suggested; see X-19) at "Which file?" stops with "Cancelled." instead of saying "No matching download" and opening the release page; the page still opens when no file matches. Owner asked for it after the hands-on review. Proof: `DownloadTests.Cancelling_the_file_choice_does_not_open_the_page`, `No_matching_download_opens_the_release_page`
+- [x] **X-19** "Which file?" lists the likely Windows download for this PC first and marks it "(suggested)": no pdb/dbg/symbols, source, Linux, macOS, AppImage or checksum file, and the PC's architecture (x64, or arm64 on an ARM64 PC) before the others. Those other files are listed below it, all still selectable; files that look alike keep the release's order. When a file is suggested, Enter takes it and a listed number picks that file; anything else (x, n, a wrong number) or closing the dialog cancels. With no suggested file, Enter cancels as before. Owner asked for it after a tester added xemu. Proof: `AssetRankingTests.Xemu_x64_zip_first`, `Xemu_extras_at_the_bottom`, `Xemu_arm64_zip_first_on_arm`, `Picker_offers_best_first`, `Picker_maps_number_to_shown_file`, `Picker_without_suggestion_keeps_enter_cancel`, `Picker_answers_with_suggestion`, `Picker_answers_without_suggestion`
 
 ## Dropped on purpose
 
