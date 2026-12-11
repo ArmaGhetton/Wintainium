@@ -22,6 +22,12 @@
     <Resource Include="..\..\assets\icon.ico" Link="Assets\icon.ico" />
   </ItemGroup>
 
+  <!-- Russian texts: data, not edits, so upstream merges stay simple (see LOCALIZATION.md). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\ru.json" LogicalName="Wintainium.App.Localization.ru.json" />
+    <EmbeddedResource Include="Localization\ru-core.json" LogicalName="Wintainium.App.Localization.ru-core.json" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Wintainium.Core\Wintainium.Core.csproj" />
   </ItemGroup>

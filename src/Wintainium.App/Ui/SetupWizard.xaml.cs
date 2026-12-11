@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using Wintainium.App.Localization;
 using Wintainium.Core.Install;
 using Wintainium.Core.Logging;
 using Wintainium.Core.Session;
@@ -36,7 +37,7 @@ public partial class SetupWizard : Window
         InstallBox.Text = session.InstallRoot;
         DownloadBox.Text = session.DownloadDir;
         session.Token.ReadSaved(NullLog.Instance);
-        TokenResult.Text = SetupSteps.TokenStatus(session.Token.HasSavedToken, session.Token.Expires);
+        TokenResult.Text = Localizer.T(SetupSteps.TokenStatus(session.Token.HasSavedToken, session.Token.Expires));
         TokenResult.Foreground = Palette.Muted;
         SetPage(1);
     }
@@ -56,9 +57,9 @@ public partial class SetupWizard : Window
             pages[i].Visibility = i + 1 == n ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        StepLabel.Text = SetupSteps.StepLabel(n);
+        StepLabel.Text = Localizer.T(SetupSteps.StepLabel(n));
         WBack.Visibility = n > 1 ? Visibility.Visible : Visibility.Hidden;
-        WNext.Content = n == SetupSteps.Pages ? "Finish" : "Next";
+        WNext.Content = Localizer.T(n == SetupSteps.Pages ? "Finish" : "Next");
     }
 
     private void WBack_Click(object sender, RoutedEventArgs e)
@@ -107,14 +108,14 @@ public partial class SetupWizard : Window
 
     private async void CheckToken_Click(object sender, RoutedEventArgs e)
     {
-        TokenResult.Text = "Checking with GitHub...";
+        TokenResult.Text = Localizer.T("Checking with GitHub...");
         TokenResult.Foreground = Palette.Muted;
         CheckToken.IsEnabled = false;
         try
         {
             string plain = TokenBox.Password;
             (string text, bool saved) = await Task.Run(() => SetupSteps.CheckAndSaveTokenAsync(session.Http, session.Token, plain));
-            TokenResult.Text = text;
+            TokenResult.Text = Localizer.T(text);
             TokenResult.Foreground = saved ? Palette.Green : Palette.Red;
             if (saved)
             {
@@ -125,7 +126,7 @@ public partial class SetupWizard : Window
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            TokenResult.Text = $"{ex.Message} Nothing was saved.";
+            TokenResult.Text = Localizer.T($"{ex.Message} Nothing was saved.");
             TokenResult.Foreground = Palette.Red;
         }
         finally
@@ -139,6 +140,6 @@ public partial class SetupWizard : Window
         // the scan should look in the folder picked on step 2 as well
         string inst = InstallBox.Text.Trim();
         scanned += scan(this, inst.Length > 0 ? [inst] : []);
-        ScanResultText.Text = SetupSteps.ScanResult(scanned);
+        ScanResultText.Text = Localizer.T(SetupSteps.ScanResult(scanned));
     }
 }

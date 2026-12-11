@@ -1,4 +1,5 @@
 using System.Windows;
+using Wintainium.App.Localization;
 using Wintainium.Core.Install;
 using Wintainium.Core.Logging;
 using Wintainium.Core.Session;
@@ -23,7 +24,7 @@ public partial class NotesWindow : Window
         this.shell = shell;
         this.log = log;
         NTitle.Text = view.Title;
-        NSub.Text = view.Subtitle;
+        NSub.Text = Localizer.T(view.Subtitle);
         NBody.Text = view.Body;
     }
 

@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using Wintainium.App.Localization;
 using Wintainium.App.Ui;
 using Wintainium.Core;
 using Wintainium.Core.Data;
@@ -22,8 +23,9 @@ public partial class MainWindow : Window
     private readonly string dataFolder;
     private readonly bool setupFirst;
     private readonly List<string> scanExtra = [];
-    private readonly WindowLog log;
-    private readonly WindowPrompts prompts;
+    private readonly WindowLog windowLog;
+    private readonly LocalizingLog log;
+    private readonly LocalizingPrompts prompts;
     private readonly UiShell shell;
     private readonly DefenderThreatInfo threats = new();
     private Button[] buttons = [];
@@ -38,9 +40,10 @@ public partial class MainWindow : Window
         Title = $"{AppInfo.Name} {AppInfo.Version}";
         this.dataFolder = dataFolder;
         this.setupFirst = setupFirst;
-        log = new WindowLog(Dispatcher, LogScroll, StatusText);
-        Log.ItemsSource = log.Lines;
-        prompts = new WindowPrompts(this, log);
+        windowLog = new WindowLog(Dispatcher, LogScroll, StatusText);
+        Log.ItemsSource = windowLog.Lines;
+        log = new LocalizingLog(windowLog);
+        prompts = new LocalizingPrompts(new WindowPrompts(this, windowLog));
         shell = new UiShell(new WindowsShell(), Dispatcher);
         buttons = [BtnUpdate, BtnAll, BtnNotes, BtnLaunch, BtnPage, BtnFolder, BtnAdd, BtnRefresh, BtnForce, BtnSetup, BtnScan];
         PreviewKeyDown += Window_PreviewKeyDown;
@@ -151,7 +154,7 @@ public partial class MainWindow : Window
         // the row menu, double-click, F5 and Delete are ignored too while busy
         RowMenu.IsEnabled = !on;
 
-        log.SetStatus(on ? label : "Ready");
+        windowLog.SetStatus(Localizer.T(on ? label : "Ready"));
     }
 
     /// <summary>Update-Grid: looks everything up again and keeps the selected app selected.</summary>
@@ -169,7 +172,7 @@ public partial class MainWindow : Window
         }
 
         (string text, StatusSummary.Tone tone) = StatusSummary.For(rows, DateTime.Now);
-        Summary.Text = text;
+        Summary.Text = Localizer.T(text);
         Summary.Foreground = tone switch
         {
             StatusSummary.Tone.Good => Palette.Green,
@@ -355,10 +358,10 @@ public partial class MainWindow : Window
         GoldItem.IsChecked = session?.Settings.GoldSelf ?? true;
         string? noExe = r is null ? null : EntryEdits.CannotChangeExe(r);
         ChangeExeItem.IsEnabled = r is not null && noExe is null;
-        ChangeExeItem.ToolTip = noExe ?? "Point this app at a different .exe";
+        ChangeExeItem.ToolTip = Localizer.T(noExe ?? "Point this app at a different .exe");
         string? noZip = r is null ? null : EntryEdits.CannotSwitchToZip(r);
         ZipItem.IsEnabled = r is not null && noZip is null;
-        ZipItem.ToolTip = noZip ?? "Update by unpacking the release zip into the app's folder (backed up first)";
+        ZipItem.ToolTip = Localizer.T(noZip ?? "Update by unpacking the release zip into the app's folder (backed up first)");
     }
 
     private async void MenuChangeExe_Click(object sender, RoutedEventArgs e)
@@ -370,7 +373,7 @@ public partial class MainWindow : Window
 
         var pick = new Microsoft.Win32.OpenFileDialog
         {
-            Title = $"Pick the program for {r.App}",
+            Title = Localizer.T($"Pick the program for {r.App}"),
             Filter = "Programs (*.exe)|*.exe",
             DereferenceLinks = true,
             CheckFileExists = true,
@@ -405,7 +408,7 @@ public partial class MainWindow : Window
 
         var pick = new Microsoft.Win32.OpenFolderDialog
         {
-            Title = $"Folder that {r.App}'s release zip unpacks into",
+            Title = Localizer.T($"Folder that {r.App}'s release zip unpacks into"),
             Multiselect = false,
         };
         string? start = StartFolder(EntryEdits.DefaultZipFolder(r));

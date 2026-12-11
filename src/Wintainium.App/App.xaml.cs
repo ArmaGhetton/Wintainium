@@ -1,6 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using Wintainium.App.Localization;
 using Wintainium.Core;
 using Wintainium.Core.Logging;
 using Wintainium.Core.Session;
@@ -15,6 +16,15 @@ public partial class App : Application
     {
         base.OnStartup(e);
         SelfSetup.WindowsIntegration.SetProcessAppId();
+
+        // Russian UI from Localization/ru.json; every window and control is translated as it loads.
+        Localizer.Load();
+        EventManager.RegisterClassHandler(
+            typeof(FrameworkElement),
+            FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((sender, _) => Localizer.HandleLoaded(sender)),
+            true);
+
         DispatcherUnhandledException += (_, ex) =>
         {
             // an error nothing else caught goes to the log pane instead of closing Wintainium
@@ -29,12 +39,12 @@ public partial class App : Application
         {
             if (!ConsoleOut.Attach())
             {
-                MessageBox.Show($"{cl.Error}\n\n{CommandLine.Usage}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show($"{Localizer.T(cl.Error)}\n\n{Localizer.T(CommandLine.Usage)}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             else
             {
-                Console.Error.WriteLine(cl.Error);
-                Console.Error.WriteLine(CommandLine.Usage);
+                Console.Error.WriteLine(Localizer.T(cl.Error));
+                Console.Error.WriteLine(Localizer.T(CommandLine.Usage));
             }
 
             Shutdown(2);
@@ -71,7 +81,8 @@ public partial class App : Application
     private async Task RunListAsync(string data)
     {
         ConsoleOut.Attach();
-        var log = new ConsoleLog();
+        var console = new ConsoleLog();
+        var log = new LocalizingLog(console, console.EndProgress);
         int code = 0;
         try
         {
@@ -163,7 +174,24 @@ internal static partial class ConsoleOut
     /// Attaches to the starting console first: in a window app, Console.IsOutputRedirected can't be
     /// trusted before that. Output redirected to a file or pipe works without a console.
     /// </summary>
-    public static bool Attach() => AttachConsole(AttachParentProcess) || Console.IsOutputRedirected;
+    public static bool Attach()
+    {
+        bool attached = AttachConsole(AttachParentProcess) || Console.IsOutputRedirected;
+        if (attached)
+        {
+            // Russian text in --list needs UTF-8; the console usually defaults to the OEM code page
+            try
+            {
+                Console.OutputEncoding = System.Text.Encoding.UTF8;
+            }
+            catch (IOException)
+            {
+                // no console handle to set it on (output goes to a file)
+            }
+        }
+
+        return attached;
+    }
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

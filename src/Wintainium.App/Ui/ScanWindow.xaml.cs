@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using Wintainium.App.Localization;
 using Wintainium.Core.Scan;
 using Wintainium.Core.Session;
 
@@ -43,7 +44,7 @@ public partial class ScanWindow : Window
 
     private void ShowScanning()
     {
-        SStatus.Text = $"Scanning your PC... {(int)scanClock.Elapsed.TotalSeconds} s (usually under a minute)";
+        SStatus.Text = Localizer.T($"Scanning your PC... {(int)scanClock.Elapsed.TotalSeconds} s (usually under a minute)");
         SStatus.Foreground = Amber;
     }
 
@@ -107,7 +108,7 @@ public partial class ScanWindow : Window
         SHidden.IsEnabled = true;
         if (res is null)
         {
-            SStatus.Text = $"The scan didn't finish: {why ?? "no results came back"}";
+            SStatus.Text = Localizer.T($"The scan didn't finish: {why ?? "no results came back"}");
             SStatus.Foreground = Palette.Red;
             return;
         }
@@ -118,7 +119,7 @@ public partial class ScanWindow : Window
         }
 
         hidden = res.Hidden;
-        SExtra.Text = ScanPicker.Footer(res.ModCount, extraRoots);
+        SExtra.Text = Localizer.T(ScanPicker.Footer(res.ModCount, extraRoots));
         UpdateSummary();
     }
 
@@ -146,7 +147,7 @@ public partial class ScanWindow : Window
             MaxWidth = 360,
             MinWidth = 220,
             HorizontalAlignment = HorizontalAlignment.Left,
-            ToolTip = "Name shown in your list",
+            ToolTip = Localizer.T("Name shown in your list"),
         };
         nameBox.TextChanged += (_, _) => pick.Name = nameBox.Text;
         stack.Children.Add(nameBox);
@@ -178,7 +179,7 @@ public partial class ScanWindow : Window
                 Line(ScanPicker.LocateNote(pick.Candidate.Note), Palette.Dim, 11);
             }
 
-            check.ToolTip = "Pick the installed program first (this opens Locate .exe...)";
+            check.ToolTip = Localizer.T("Pick the installed program first (this opens Locate .exe...)");
         }
 
         var row = (pick, check, nameBox, path, border);
@@ -209,7 +210,7 @@ public partial class ScanWindow : Window
         if (pick.Candidate.Kind == CandidateKind.Download)
         {
             var buttons = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
-            var locate = new Button { Style = (Style)FindResource("Primary"), Content = "Locate .exe...", ToolTip = "Pick the program you installed from this download" };
+            var locate = new Button { Style = (Style)FindResource("Primary"), Content = Localizer.T("Locate .exe..."), ToolTip = Localizer.T("Pick the program you installed from this download") };
             locate.Click += (_, _) => Locate(row);
             buttons.Children.Add(locate);
             if (pick.Candidate.Key.Length > 0)
@@ -217,9 +218,9 @@ public partial class ScanWindow : Window
                 var hide = new Button
                 {
                     Style = (Style)FindResource("Btn"),
-                    Content = "Don't show again",
+                    Content = Localizer.T("Don't show again"),
                     Margin = new Thickness(0, 6, 0, 0),
-                    ToolTip = "Leave this out of future scans (Show hidden brings it back)",
+                    ToolTip = Localizer.T("Leave this out of future scans (Show hidden brings it back)"),
                 };
                 hide.Click += (_, _) => Hide(row);
                 buttons.Children.Add(hide);
@@ -241,7 +242,7 @@ public partial class ScanWindow : Window
     {
         var d = new OpenFileDialog
         {
-            Title = $"Where is {r.Name.Text} installed? Pick its program (.exe)",
+            Title = Localizer.T($"Where is {r.Name.Text} installed? Pick its program (.exe)"),
             Filter = "Programs (*.exe)|*.exe|All files (*.*)|*.*",
         };
         if (d.ShowDialog(this) != true)
@@ -273,17 +274,17 @@ public partial class ScanWindow : Window
     private void UpdateSummary()
     {
         (string text, bool good) = ScanPicker.Summary([.. rows.Select(r => r.Pick)]);
-        SStatus.Text = text;
+        SStatus.Text = Localizer.T(text);
         SStatus.Foreground = good ? Palette.Green : Amber;
         SHidden.Visibility = hidden > 0 ? Visibility.Visible : Visibility.Collapsed;
-        SHidden.Content = $"Show hidden ({hidden})";
+        SHidden.Content = Localizer.T($"Show hidden ({hidden})");
         UpdateCount();
     }
 
     private void UpdateCount()
     {
         int n = rows.Count(r => r.Pick.Checked);
-        SAdd.Content = ScanPicker.AddLabel(n);
+        SAdd.Content = Localizer.T(ScanPicker.AddLabel(n));
         SAdd.IsEnabled = n > 0 && scanCancel is null;
     }
 
@@ -296,7 +297,7 @@ public partial class ScanWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // nothing was added; the window stays open so the user can try again
-            SStatus.Text = $"Could not save the app list: {ex.Message}";
+            SStatus.Text = Localizer.T($"Could not save the app list: {ex.Message}");
             SStatus.Foreground = Palette.Red;
             return;
         }
@@ -312,7 +313,7 @@ public partial class ScanWindow : Window
 
     private async void SFolder_Click(object sender, RoutedEventArgs e)
     {
-        var d = new OpenFolderDialog { Title = "Pick a folder where you keep apps, emulators or games" };
+        var d = new OpenFolderDialog { Title = Localizer.T("Pick a folder where you keep apps, emulators or games") };
         if (d.ShowDialog(this) == true && !extraRoots.Contains(d.FolderName))
         {
             extraRoots.Add(d.FolderName);

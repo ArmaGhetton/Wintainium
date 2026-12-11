@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.Versioning;
 using System.Windows;
+using Wintainium.App.Localization;
 using Wintainium.Core;
 using Wintainium.Core.SelfInstall;
 
@@ -92,7 +93,7 @@ internal static class SelfStart
         {
             if (!quiet)
             {
-                MessageBox.Show("Wintainium could not update its files:\n\n" + ex.Message, AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Localizer.T($"Wintainium could not update its files:\n\n{ex.Message}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
 
             return false;
@@ -111,8 +112,7 @@ internal static class SelfStart
             }
 
             MessageBoxResult r = MessageBox.Show(
-                $"Wintainium is open. Close it, then click OK to finish updating to version {SelfInstaller.ShortVersion(Own)}.",
-                AppInfo.Name,
+                Localizer.T($"Wintainium is open. Close it, then click OK to finish updating to version {SelfInstaller.ShortVersion(Own)}."),                AppInfo.Name,
                 MessageBoxButton.OKCancel,
                 MessageBoxImage.Information);
             if (r != MessageBoxResult.OK)
@@ -131,7 +131,7 @@ internal static class SelfStart
         {
             if (!quiet)
             {
-                MessageBox.Show($"Wintainium could not be installed to\n{dir}\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Localizer.T($"Wintainium could not be installed to\n{dir}\n\n{ex.Message}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             }
 
             return false;
@@ -154,7 +154,7 @@ internal static class SelfStart
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {
-            MessageBox.Show($"Wintainium was installed to\n{dir}\nbut could not be started:\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Localizer.T($"Wintainium was installed to\n{dir}\nbut could not be started:\n\n{ex.Message}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
     }
@@ -166,21 +166,21 @@ internal static class SelfStart
         string dir = SelfInstaller.InstallDir();
         if (SelfInstaller.ReadMarker(dir) is null)
         {
-            MessageBox.Show("No installed copy of Wintainium was found in\n" + dir, AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Localizer.T($"No installed copy of Wintainium was found in\n{dir}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
             return 1;
         }
 
         string installedExe = Path.Combine(dir, SelfInstaller.ExeName);
         while (WindowsIntegration.OtherInstanceRunning(installedExe))
         {
-            if (MessageBox.Show("Wintainium is open. Close it, then click OK to remove it.", AppInfo.Name, MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
+            if (MessageBox.Show(Localizer.T("Wintainium is open. Close it, then click OK to remove it."), AppInfo.Name, MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
             {
                 return 1;
             }
         }
 
         if (MessageBox.Show(
-                "Remove Wintainium from this PC?\n\nThe apps it tracks are not touched; only Wintainium itself is removed.",
+                Localizer.T("Remove Wintainium from this PC?\n\nThe apps it tracks are not touched; only Wintainium itself is removed."),
                 AppInfo.Name,
                 MessageBoxButton.OKCancel,
                 MessageBoxImage.Question) != MessageBoxResult.OK)
@@ -189,8 +189,8 @@ internal static class SelfStart
         }
 
         bool deleteData = MessageBox.Show(
-            "Also delete your app list, settings, saved GitHub token and cache?\n\n" +
-            $"Choose No to keep them in\n{dir}\nso a later install picks up where you left off.",
+            Localizer.T("Also delete your app list, settings, saved GitHub token and cache?\n\n" +
+            $"Choose No to keep them in\n{dir}\nso a later install picks up where you left off."),
             AppInfo.Name,
             MessageBoxButton.YesNo,
             MessageBoxImage.Question) == MessageBoxResult.Yes;
@@ -198,7 +198,7 @@ internal static class SelfStart
         if (!SelfInstaller.SafeForCmd(dir))
         {
             MessageBox.Show(
-                $"Wintainium can't remove its folder automatically because its name has a %, ! or \" in it:\n{dir}\n\nClose Wintainium and delete that folder yourself.",
+                Localizer.T($"Wintainium can't remove its folder automatically because its name has a %, ! or \" in it:\n{dir}\n\nClose Wintainium and delete that folder yourself."),
                 AppInfo.Name,
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -207,7 +207,7 @@ internal static class SelfStart
 
         WindowsIntegration.RemoveShortcuts(dir);
         WindowsIntegration.Unregister();
-        MessageBox.Show("Wintainium has been removed.", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(Localizer.T("Wintainium has been removed."), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
 
         // last of all: this exe may be the installed one, so a short-lived cmd.exe removes the files,
         // retrying the exe until this process has exited
@@ -225,7 +225,7 @@ internal static class SelfStart
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {
-            MessageBox.Show($"Some files could not be removed:\n{dir}\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Localizer.T($"Some files could not be removed:\n{dir}\n\n{ex.Message}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             return 1;
         }
 
