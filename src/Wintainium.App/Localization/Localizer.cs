@@ -109,6 +109,21 @@ public static partial class Localizer
             }
         }
 
+        // log lines often indent a message that is translated on its own: "  No file was picked."
+        if (text.Length > 0 && char.IsWhiteSpace(text[0]))
+        {
+            int at = text.Length - text.TrimStart().Length;
+            string body = text[at..];
+            if (body.Length > 0)
+            {
+                string translated = T(body);
+                if (!string.Equals(translated, body, StringComparison.Ordinal))
+                {
+                    return string.Concat(text.AsSpan(0, at), translated);
+                }
+            }
+        }
+
         // composed lines ("1 update available  -  4 apps  -  checked 09:05") translate part by part
         if (text.Contains("  -  ", StringComparison.Ordinal))
         {
@@ -127,6 +142,16 @@ public static partial class Localizer
             if (changed)
             {
                 return string.Join("  -  ", parts);
+            }
+        }
+
+        // the --list table is built as one padded line: translate the known column values in place
+        if (text.Contains("  ", StringComparison.Ordinal))
+        {
+            string inline = TranslateInline(text);
+            if (!string.Equals(inline, text, StringComparison.Ordinal))
+            {
+                return inline;
             }
         }
 
@@ -285,8 +310,36 @@ public static partial class Localizer
             [.. order]);
     }
 
-    private static string Substitute(Template template, Match match)
+    /// <summary>Column values that appear inside the padded table line printed by --list.</summary>
+    private static readonly string[] InlineTerms =
+    [
+        "Update via", "check manually", "lookup failed", "token rejected",
+        "rate limited", "site busy", "exe not found", "up to date",
+        "zip install", "release page", "in-app", "installer", "download", "UPDATE",
+        "Installed", "Released", "Latest", "Status", "App",
+    ];
+
+    private static string TranslateInline(string text)
     {
+        string result = text;
+        foreach (string term in InlineTerms)
+        {
+            if (!Exact.TryGetValue(term, out string? russian))
+            {
+                continue;
+            }
+
+            result = Regex.Replace(
+                result,
+                @"(?<![A-Za-z])" + Regex.Escape(term) + @"(?![A-Za-z])",
+                russian,
+                RegexOptions.CultureInvariant);
+        }
+
+        return result;
+    }
+
+    private static string Substitute(Template template, Match match)    {
         string result = template.Translation;
         for (int i = 0; i < template.Order.Length; i++)
         {

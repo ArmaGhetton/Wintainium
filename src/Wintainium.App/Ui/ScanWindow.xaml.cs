@@ -165,7 +165,7 @@ public partial class ScanWindow : Window
             path = Line(pick.Exe, Palette.Dim, 11);
             if (pick.Candidate.Note.Length > 0)
             {
-                Line(pick.Candidate.Note, Palette.Dim, 11);
+                Line(Localizer.T(pick.Candidate.Note), Palette.Dim, 11);
             }
         }
         else
@@ -176,7 +176,7 @@ public partial class ScanWindow : Window
             path = Line(ScanPicker.NotFoundYet, Amber, 11);
             if (pick.Candidate.Note.Length > 0)
             {
-                Line(ScanPicker.LocateNote(pick.Candidate.Note), Palette.Dim, 11);
+                Line(Localizer.T(ScanPicker.LocateNote(pick.Candidate.Note)), Palette.Dim, 11);
             }
 
             check.ToolTip = Localizer.T("Pick the installed program first (this opens Locate .exe...)");

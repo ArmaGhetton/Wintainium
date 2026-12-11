@@ -99,12 +99,14 @@ Get-ChildItem -LiteralPath $appDir, $coreDir -Recurse -File |
         }
 
         if ($file.Extension -ne '.cs') { return }
+        $lineNo = 0
         foreach ($line in [System.IO.File]::ReadAllLines($file.FullName, [System.Text.Encoding]::UTF8)) {
+            $lineNo++
             if ($line -match '^\s*//') { continue }
             foreach ($m in [regex]::Matches($line, '"((?:[^"\\]|\\.)*)"')) {
                 $value = $m.Groups[1].Value
                 if (Test-UiText $value) {
-                    $found.Add([pscustomobject]@{ File = $file.Name; Text = $value })
+                    $found.Add([pscustomobject]@{ File = $file.Name; Line = $lineNo; Text = $value })
                 }
             }
         }
@@ -137,8 +139,8 @@ if ($uniqueMissing.Count -gt 0) {
 
     ""
     "=== Не переведено (первые $ShowFirst) ==="
-    $missing | Group-Object Text | Sort-Object Count -Descending | Select-Object -First $ShowFirst |
-        ForEach-Object { "{0,3}x  {1}" -f $_.Count, $_.Name }
+    $missing | Select-Object -First $ShowFirst |
+        ForEach-Object { "{0}:{1}  {2}" -f $_.File, $_.Line, $_.Text }
 }
 
 if ($stale.Count -gt 0) {
