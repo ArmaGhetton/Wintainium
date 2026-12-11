@@ -5,9 +5,9 @@ name: build
 # on a draft release that the maintainer tests before publishing.
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [dev, main, ru]
   push:
-    branches: [dev, main]
+    branches: [dev, main, ru]
     tags: ['v*']
   workflow_dispatch:
 
