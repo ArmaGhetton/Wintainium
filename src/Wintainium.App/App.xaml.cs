@@ -52,6 +52,10 @@ public partial class App : Application
         }
 
         string data = cl.Data is null ? AppContext.BaseDirectory : Path.GetFullPath(Environment.ExpandEnvironmentVariables(cl.Data));
+
+        // "language": "en" in wintainium-settings.json keeps the author's English UI
+        Localizer.Configure(Path.Combine(data, "wintainium-settings.json"));
+
         if (cl.List)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;

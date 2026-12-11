@@ -49,6 +49,44 @@ public static partial class Localizer
         }
     }
 
+    /// <summary>
+    /// Reads <c>language</c> from wintainium-settings.json: "en" keeps the author's English UI,
+    /// anything else (or no file) shows Russian. Unknown keys are kept by the app itself.
+    /// </summary>
+    public static void Configure(string? settingsFile)
+    {
+        if (settingsFile is null || !File.Exists(settingsFile))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(settingsFile, Encoding.UTF8));
+            foreach (JsonProperty pair in document.RootElement.EnumerateObject())
+            {
+                if (!string.Equals(pair.Name, "language", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (pair.Value.ValueKind == JsonValueKind.String
+                    && string.Equals(pair.Value.GetString(), "en", StringComparison.OrdinalIgnoreCase))
+                {
+                    Exact.Clear();
+                    Templates.Clear();
+                    IsRussian = false;
+                }
+
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // broken settings: keep the default (Russian)
+        }
+    }
+
     /// <summary>Translates one exact string, or fills a template; unknown text is returned unchanged.</summary>
     public static string T(string? text)
     {
