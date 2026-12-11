@@ -109,6 +109,28 @@ public static partial class Localizer
             }
         }
 
+        // multi-line questions (e.g. the list of files a zip update kept): translate line by line,
+        // after the whole-string templates above, so their own "\n" entries still win
+        if (text.Contains('\n'))
+        {
+            string[] lines = text.Split('\n');
+            bool named = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string translated = T(lines[i]);
+                if (!string.Equals(translated, lines[i], StringComparison.Ordinal))
+                {
+                    lines[i] = translated;
+                    named = true;
+                }
+            }
+
+            if (named)
+            {
+                return string.Join("\n", lines);
+            }
+        }
+
         // log lines often indent a message that is translated on its own: "  No file was picked."
         if (text.Length > 0 && char.IsWhiteSpace(text[0]))
         {
@@ -339,14 +361,23 @@ public static partial class Localizer
         return result;
     }
 
-    private static string Substitute(Template template, Match match)    {
+    /// <summary>Values that are safe to translate inside a template argument (a status in a question).</summary>
+    private static readonly HashSet<string> ArgumentTerms = new(StringComparer.Ordinal)
+    {
+        "UPDATE", "up to date", "token rejected", "rate limited", "site busy",
+        "lookup failed", "exe not found", "check manually",
+        "in-app", "installer", "zip install", "download", "release page", "EmuDeck",
+    };
+
+    private static string Substitute(Template template, Match match)
+    {
         string result = template.Translation;
         for (int i = 0; i < template.Order.Length; i++)
         {
             string value = match.Groups[i + 1].Value;
-            if (Exact.TryGetValue(value, out string? nested))
+            if (ArgumentTerms.Contains(value) && Exact.TryGetValue(value, out string? nested))
             {
-                // an argument that is itself a known word (a status inside a question)
+                // an argument that is itself a known status or method, not an app name
                 value = nested;
             }
 
